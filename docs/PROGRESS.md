@@ -1,5 +1,26 @@
 # Progress log
 
+## Phase 5 — Interview intelligence and hiring pipeline
+
+Interview Preparation generates grounded candidate kits with editable questions, reasoning, follow-ups, technical discussion guidance and evidence citations. Focus and duration are configurable. Regeneration preserves previous versions. The studio offers clipboard, Markdown and plain-text export, with provenance and stale revision labels.
+
+The pipeline uses the existing candidate stage and preserves legacy final stages. Recruiters explicitly change stages, record notes, schedule an interview in UTC, and append feedback. Interview completion and decision feedback stay separate from AI resume evidence. The audit records transitions, kit edits, and feedback events.
+
+- `src/features/interviews/` contains typed generation, history, editing, pipeline and feedback services.
+- `src/app/api/v1/` contains authenticated thin handlers, and the interview, pipeline and candidate workspaces provide the UI.
+- Migration `20261219000700_interview_pipeline` adds scoped kit and feedback records plus stage, audit and schedule fields. Existing data was preserved and Prisma reported no schema difference.
+- Added unit, PostgreSQL and Playwright coverage for reference validation, missing evidence, human stage changes, stale kits and export.
+
+The private NVIDIA rehearsal used a bundled synthetic candidate shortlisted through the existing recruiter action. One live interview request returned HTTP 201 in **16.311 seconds** end to end using `nvidia/nemotron-3-ultra-550b-a55b`. The kit contained 12 validated questions across four categories. The harness checked approved requirement references and the exact resume quotation and page, read back the linked evidence run and original kit from PostgreSQL, saved a recruiter edit, and verified clipboard, Markdown, and plain-text export. The UI displayed live provenance. The temporary rehearsal workspace was removed after verification.
+
+The production demo at `http://127.0.0.1:3110` returned HTTP 200 with PostgreSQL connected. A credential scan covered 178 repository paths and 30 browser assets. Fixture and live rehearsals both used synthetic resumes. The historical list exposes the latest 20 kits.
+
+Repeated local Playwright runs reached the anonymous demo quota. Verification cleared the single exhausted window in the localhost test database before the final repetition. The application’s rate limit and authentication settings stayed in place.
+
+`npm run typecheck`, ESLint, 42 unit tests, seven PostgreSQL integration tests, all 12 desktop and mobile Playwright tests, and the production build passed. The browser suite also passed the existing resume ingestion, evidence review and Job Posting Studio workflows. Prisma validation, client generation and additive migration deployment passed.
+
+Screenshots under `screenshots/` include `phase-5-interview-desktop.png`, `phase-5-interview-mobile.png`, `phase-5-pipeline-desktop.png`, `phase-5-pipeline-mobile.png` and `phase-5-live-nvidia.png`.
+
 ## Phase 6 — Job Posting Studio
 
 Phase 6 adds source-bound advertisements, curated publishing recommendations, six channel variants, and editable draft history. The studio supports clipboard copy and Markdown and plain-text exports. It retains original generation and recruiter edits with the exact approved requirement revision. Posting stays manual.

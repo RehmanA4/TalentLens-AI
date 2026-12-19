@@ -33,6 +33,9 @@ enum RecruitmentStage {
   INTERVIEW
   HIRED
   NOT_PROCEEDING
+  INTERVIEWED
+  DECISION_RECORDED
+  ARCHIVED
 }
 enum ReviewStatus {
   PENDING
@@ -82,6 +85,10 @@ enum AuditAction {
   CANDIDATE_REVIEW_UPDATED
   POSTING_GENERATED
   POSTING_EDITED
+  INTERVIEW_KIT_GENERATED
+  INTERVIEW_KIT_EDITED
+  INTERVIEW_FEEDBACK_RECORDED
+  PIPELINE_UPDATED
 }
 
 enum JdAnalysisStatus {
@@ -192,6 +199,8 @@ model RequirementSet {
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
   requirements JobRequirement[]
   runs         QualificationRun[]
+  interviewKits InterviewKit[]
+  interviewFeedback InterviewFeedback[]
 
   @@unique([workspaceId, campaignId, id])
   @@unique([campaignId, revision])
@@ -246,6 +255,8 @@ model Candidate {
   review      ReviewStatus     @default(PENDING)
   reviewNotes String?
   decisionNotes String?
+  pipelineNotes String?
+  interviewAt DateTime?       @db.Timestamptz(3)
   reviewedSetId String?       @db.Uuid
   createdAt   DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
@@ -253,6 +264,7 @@ model Candidate {
   resumes     ResumeDocument[]
   runs        QualificationRun[]
   questions   InterviewQuestion[]
+  interviewFeedback InterviewFeedback[]
 
   @@unique([workspaceId, campaignId, id])
   @@unique([campaignId, alias])
@@ -290,6 +302,7 @@ model ResumeDocument {
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
   segments        ResumeSegment[]
   runs            QualificationRun[]
+  interviewKits   InterviewKit[]
 
   @@unique([workspaceId, campaignId, candidateId, id])
   @@unique([campaignId, checksum])
@@ -406,6 +419,43 @@ model InterviewQuestion {
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
 
   @@index([workspaceId, campaignId, candidateId])
+}
+
+model InterviewKit {
+  id           String         @id @default(uuid()) @db.Uuid
+  workspaceId  String         @db.Uuid
+  campaignId   String         @db.Uuid
+  candidateId  String         @db.Uuid
+  documentId   String         @db.Uuid
+  setId        String         @db.Uuid
+  evidenceRunId String?       @db.Uuid
+  extractionRunId String      @db.Uuid
+  document     ResumeDocument @relation(fields: [workspaceId, campaignId, candidateId, documentId], references: [workspaceId, campaignId, candidateId, id], onDelete: Cascade)
+  set          RequirementSet @relation(fields: [workspaceId, campaignId, setId], references: [workspaceId, campaignId, id], onDelete: Cascade)
+  provider     String
+  model        String?
+  generated    Json
+  edits        Json?
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@index([workspaceId, campaignId, candidateId, createdAt])
+}
+
+model InterviewFeedback {
+  id           String         @id @default(uuid()) @db.Uuid
+  workspaceId  String         @db.Uuid
+  campaignId   String         @db.Uuid
+  candidateId  String         @db.Uuid
+  setId        String         @db.Uuid
+  candidate    Candidate      @relation(fields: [workspaceId, campaignId, candidateId], references: [workspaceId, campaignId, id], onDelete: Cascade)
+  set          RequirementSet @relation(fields: [workspaceId, campaignId, setId], references: [workspaceId, campaignId, id], onDelete: Cascade)
+  completed    Boolean
+  decision     String?
+  content      Json
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, campaignId, candidateId, createdAt])
 }
 
 model JobPosting {

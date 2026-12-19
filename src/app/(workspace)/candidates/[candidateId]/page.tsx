@@ -30,6 +30,7 @@ export default async function CandidatePage({ params, searchParams }: {
   return <div className="page-stack profile-workspace">
     <PageHeader title={candidate.alias} description={candidate.campaign} action={<div className="jd-actions">
       <Button asChild variant="outline"><Link href={`/candidates?blind=${blind ? "1" : "0"}`}>Candidate list</Link></Button>
+      <Button asChild variant="outline"><Link href={`/interviews?campaignId=${evidence.campaignId}&candidateId=${candidate.id}`}>Prepare interview</Link></Button>
       <Button asChild variant="outline"><Link href={`/candidates/${candidate.id}?blind=${blind ? "0" : "1"}`}>
         {blind ? "Reveal contact details" : "Enable blind screening"}</Link></Button>
     </div>} />

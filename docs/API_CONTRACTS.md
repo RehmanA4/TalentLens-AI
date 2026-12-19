@@ -1,5 +1,18 @@
 # API contracts
 
+## Phase 5 interview and pipeline services
+
+| Route | Server service | Input and result |
+| --- | --- | --- |
+| `GET /api/v1/candidates/{candidateId}/interview-kits` | `listInterviewKits` | Scoped candidate ID. Returns up to 20 kits with eligibility, current revision state and provenance. |
+| `POST /api/v1/candidates/{candidateId}/interview-kits` | `generateInterviewKit` | Focus and integer duration from 25 to 120 minutes. Requires approved current requirements and a processed bundled synthetic resume. Returns a new grounded kit. |
+| `GET /api/v1/interview-kits/{kitId}` | `getInterviewKit` | Scoped version ID. Returns original and edited content, citations and stale status. |
+| `PATCH /api/v1/interview-kits/{kitId}` | `updateInterviewKit` | Last `updatedAt` and edited questions. Requirement and source references must come from the kit. |
+| `PATCH /api/v1/candidates/{candidateId}/pipeline` | `updateCandidateStage` | Last `updatedAt`, optional target stage, notes, and nullable ISO interview time. Transitions are explicitly authorized and audited. |
+| `POST /api/v1/candidates/{candidateId}/pipeline` | `recordInterviewFeedback` | Last `updatedAt`, current `setId`, completion, requirement observations, skills, verification notes, notes, and optional decision and rationale. Appends a record without changing the stage. |
+
+`getCampaignPipeline(workspaceId, campaignId)` supplies the server-rendered board with aliases, stage, evidence counts, stage history, interview schedule and feedback. Read services require an authenticated workspace ID. Mutations use a session-derived `RecruiterScope` with workspace and actor IDs and the validated Zod input exported by the feature. The HTTP layer checks request origin and bounds bodies. Cross-workspace requests return `404`; stale versions and unavailable transitions return `409`. Future orchestration can call these services using verified session context and separate recruiter approval for stage changes.
+
 ## Phase 6 posting routes
 
 | Route | Contract |

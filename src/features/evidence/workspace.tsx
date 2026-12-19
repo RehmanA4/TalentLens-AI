@@ -7,12 +7,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, Input, Select } from "@/components/ui/primitives";
 import { callApi, waitForSlot } from "@/features/resumes/client-api";
+import { stages } from "@/features/interviews/pipeline-model";
 import { analysisLabels, evidenceLabels } from "./schema";
 import { EvidenceBadge } from "./profile";
 import type { campaignEvidence } from "./read-model";
 
 type CampaignEvidence = Awaited<ReturnType<typeof campaignEvidence>>;
-const stages = ["UPLOADED", "UNDER_REVIEW", "SHORTLISTED", "INTERVIEW", "HIRED", "NOT_PROCEEDING"];
 function label(value: string) { return value.toLowerCase().replaceAll("_", " "); }
 
 export function EvidenceWorkspace({ view }: { view: CampaignEvidence }) {

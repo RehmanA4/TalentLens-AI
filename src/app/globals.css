@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+.interview-fields, .pipeline-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 13px; }
+.pipeline-cards { grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
+.pipeline-candidate summary, .jd-criterion summary { color: var(--primary); cursor: pointer; font-weight: 600; }
+.pipeline-candidate h4 { margin-bottom: 6px; font-size: 14px; }
+
 .posting-layout { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; }
 .posting-field { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
 .posting-field > :is(input, select, textarea) { width: 100%; font-weight: 400; }

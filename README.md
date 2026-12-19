@@ -8,7 +8,7 @@ After approving requirements and processing resumes, open the campaign’s evide
 
 ## Project status
 
-The buildathon workflow covers approved job descriptions, PDF and DOCX batches, cited candidate evidence, manual shortlisting, and job posting drafts. The Job Posting Studio uses approved requirements and documented campaign facts to produce an editable advertisement and six platform formats with curated recommendations. Interview preparation remains pending. Use synthetic data for the buildathon.
+The buildathon workflow covers approved job descriptions, PDF and DOCX batches, cited candidate evidence, manual shortlisting, interview kits, and job posting drafts. The Job Posting Studio uses approved requirements and documented campaign facts to produce an editable advertisement and six platform formats with curated recommendations. Use synthetic data for the buildathon.
 
 ## Planning documents
 
@@ -81,6 +81,12 @@ Keep provider settings in the gitignored local environment. Start with `npm.cmd 
 ### Create a job posting
 
 Approve the current campaign requirements, select the campaign in **Job Posting Studio**, and enter any verified compensation, benefits, and application instructions. Generate the advertisement, choose a platform variant, then edit, save, copy, or export it. Regeneration creates a new draft. A changed description or requirement approval makes prior drafts stale. The history shows the 20 latest drafts, and all saved versions remain in PostgreSQL. Recommendations guide manual publishing. Missing information is shown alongside the draft.
+
+### Prepare interviews and record feedback
+
+From a candidate profile or the pipeline, open **Interview Preparation**. Select the candidate, focus and duration. Generate a kit, open citations, edit or add questions, and save, copy, or export it. Generating again creates a separate kit. A changed approved requirement, extraction or evidence revision makes earlier kits stale.
+
+In **Recruitment Pipeline**, select a campaign and use the candidate’s stage controls to move them explicitly. The interview time uses UTC. After moving a candidate to Interview planned, record observations, completion, and any decision and rationale. Saving feedback leaves the stage unchanged. Move the candidate explicitly after completing the relevant feedback.
 
 ### Checks and production
 

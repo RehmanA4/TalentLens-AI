@@ -1,5 +1,11 @@
 # Architecture
 
+## Phase 5 interview intelligence
+
+Interview generation sends numbered approved requirements, assessment statuses and redacted citations to the shared AI provider. The strict response contains question intents and references. Server templates turn those references into open, job-related questions without new candidate claims. The kit stores the original output and recruiter edits separately. Foreign keys scope the kit to its source document and approved requirement set. Deleting source data removes dependent kits.
+
+Interview feedback is append-only and stored separately from resume evidence. Pipeline mutations act on the existing candidate stage, validate transitions and check the candidate version in a transaction with the audit event. Feedback completion and recorded recruiter decisions allow explicit later transitions. Provider operations never write candidate stages.
+
 ## Phase 6 job postings
 
 Posting generation sends a bounded catalog of eligible job-description excerpts and approved requirements to the shared provider. The structured response can select existing passages and order the approved items. Exact supplied details and checked requirement descriptions enter server-rendered text formats, with no provider-generated salary, benefit, condition, or URL fields. The recommendation engine uses curated channel guidance and supplied role, audience, experience, location, company context, and employment type.

@@ -26,6 +26,8 @@ export default async function Dashboard() {
     EVIDENCE_COMPLETED: "Requirement evidence analysed", EVIDENCE_FAILED: "Evidence analysis needs attention",
     CANDIDATE_REVIEW_UPDATED: "Recruiter review updated",
     POSTING_GENERATED: "Job posting draft generated", POSTING_EDITED: "Job posting draft saved",
+    INTERVIEW_KIT_GENERATED: "Interview kit generated", INTERVIEW_KIT_EDITED: "Interview kit saved",
+    INTERVIEW_FEEDBACK_RECORDED: "Interview feedback recorded", PIPELINE_UPDATED: "Pipeline details updated",
   };
   const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   const activity = logs.map((log) => ({

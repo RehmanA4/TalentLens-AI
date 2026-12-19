@@ -2,6 +2,8 @@
 
 Phase 6 Job Posting Studio was scheduled before Phase 5 interview preparation to deliver the buildathon posting and recommendation requirements. One AI request chooses and orders evidence-backed content for the general advertisement and six deterministic platform variants. Channel guidance is curated. Recruiters review, edit, export, and publish manually.
 
+Phase 5 implements interview kits and the human-controlled pipeline. Kits bind to the approved set, candidate extraction and latest completed evidence revision. The model selects scoped references and question intents. The server constructs factual questions and guidance, and rejects invalid references. Phase 5B can reuse the typed services in the API contracts for interview preparation and feedback. The Command Center remains pending.
+
 ## 24-hour buildathon plan
 
 The estimates assume one engineer, a single demo deployment, and immediate access to an isolated PostgreSQL instance. Protect the full demo path before expanding secondary views. The first vertical slice is campaign → approved requirement → uploaded resume → validated excerpt → manual shortlist.
