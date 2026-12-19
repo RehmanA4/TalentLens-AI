@@ -57,8 +57,27 @@ enum PostingPlatform {
 }
 enum AuditAction {
   CAMPAIGN_CREATED
+  CAMPAIGN_UPDATED
+  CAMPAIGN_ARCHIVED
+  CAMPAIGN_DELETED
+  JD_ANALYSIS_COMPLETED
+  JD_ANALYSIS_FAILED
+  REQUIREMENTS_UPDATED
   REQUIREMENTS_APPROVED
   STAGE_CHANGED
+}
+
+enum JdAnalysisStatus {
+  ANALYSING
+  COMPLETED
+  FAILED
+  STALE
+}
+
+enum RequirementOrigin {
+  AI_EXTRACTED
+  RECRUITER_CREATED
+  RECRUITER_EDITED
 }
 
 model User {
@@ -133,6 +152,7 @@ model HiringCampaign {
   createdAt      DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
   requirementSets RequirementSet[]
+  jdAnalyses      JobDescriptionAnalysis[]
   candidates      Candidate[]
   questions       InterviewQuestion[]
   postings        JobPosting[]
@@ -148,6 +168,8 @@ model RequirementSet {
   campaign     HiringCampaign @relation(fields: [workspaceId, campaignId], references: [workspaceId, id], onDelete: Cascade)
   revision     Int
   jdRevision   Int
+  version      Int            @default(1)
+  sourceProvider String?
   approvedAt   DateTime?      @db.Timestamptz(3)
   approvedById String?        @db.Uuid
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
@@ -163,13 +185,38 @@ model JobRequirement {
   setId        String              @db.Uuid
   set          RequirementSet      @relation(fields: [setId], references: [id], onDelete: Cascade)
   description  String
+  title        String?
   category     String
   priority     RequirementPriority
   displayOrder Int
+  origin       RequirementOrigin   @default(RECRUITER_CREATED)
+  sourceExcerpt String?
+  sourceLine    Int?
+  clarification String?
+  reviewedAt    DateTime?         @db.Timestamptz(3)
   evidence     RequirementEvidence[]
 
   @@unique([setId, id])
   @@unique([setId, displayOrder])
+}
+
+model JobDescriptionAnalysis {
+  id           String           @id @default(uuid()) @db.Uuid
+  workspaceId  String           @db.Uuid
+  campaignId   String           @db.Uuid
+  campaign     HiringCampaign   @relation(fields: [workspaceId, campaignId], references: [workspaceId, id], onDelete: Cascade)
+  jdRevision   Int
+  provider     String
+  model        String?
+  status       JdAnalysisStatus @default(ANALYSING)
+  phase        String           @default("PREPARING")
+  result       Json?
+  errorCode    String?
+  expiresAt    DateTime         @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  completedAt  DateTime?        @db.Timestamptz(3)
+
+  @@index([workspaceId, campaignId, createdAt])
 }
 
 model Candidate {

@@ -1,5 +1,33 @@
 # Progress log
 
+## Phase 2 — job description intelligence
+
+The existing Next.js workspace now supports campaign editing, archive and owner-confirmed deletion, structured JD analysis, recruiter clarification, and versioned requirement review and approval. The public demo uses the original Platform Software Engineer sample and deterministic source-linked analysis. Resume processing remains the next phase.
+
+### Changes
+
+- `src/lib/ai/` adds reusable Gemini and OpenAI-compatible transport, JSON/schema validation, sanitized errors, a separate JD prompt, and deterministic fixture data. It uses the native fetch transport and existing Zod dependency.
+- `src/features/campaigns/` adds evidence grounding, bounded analysis persistence, review commands, the JD editor, analysis results, and review components. Workspace campaign detail and dashboard activity were extended.
+- `src/app/api/v1/campaigns/` adds edit/archive, confirmed deletion, analysis submission, and analysis status. Campaign creation shares the bounded JSON reader. Requirement mutations use the protected server-action pattern.
+- `prisma/schema.prisma` and the additive `20261219000200_jd_analysis` and `20261219000300_requirement_provenance` migrations store analysis state, evidence pointers, draft versions, approval provenance, and audit actions.
+- `tests/unit/jd-analysis.test.ts`, `tests/integration/jd-workflow.test.ts`, and `tests/e2e/jd-analysis.spec.ts` cover the new workflow. Existing browser coverage now confirms the manual approval workflow through individual review and a final confirmation. Updated the README, environment template, and architecture, API, security, and roadmap documents.
+
+### Verification and live provider status
+
+| Check | Observed result |
+| --- | --- |
+| `npm.cmd run db:validate`, `npm.cmd run db:generate`, `npm.cmd run db:migrate`, `prisma migrate status`, `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | Applied both additive migrations on the existing PostgreSQL 16 database. Status was up to date and the schema diff was empty. Initial before/after data counts matched. A rollback-only schema with populated Phase 1 campaign, approval, and criterion records also preserved its data through the JD migration. |
+| `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` | Strict TypeScript, ESLint, and the production build passed. No new packages were required. |
+| `npm.cmd test`, `npm.cmd run test:integration` | Fifteen unit/component tests and three PostgreSQL integration tests passed. Verified malformed and unsupported provider output, source excerpts, missing credentials, timeout and retry behavior, duplicate reservation, draft mutations, approval, staleness, and isolation. |
+| `npm.cmd run test:e2e` | Six browser tests passed in 58.0 seconds using the production build. Desktop and mobile covered the Phase 1 regression journeys and synthetic analysis, edits, addition, removal, approval, stale-JD handling, archive, and confirmed deletion. The final run follows fixes for a select locator and mobile toast pointer interception. |
+| Live provider configuration | Local Gemini and OpenAI-compatible API keys were unset. Live provider verification is pending for both adapters. Controlled provider tests verify request and response handling and fixture playback uses zero external AI requests. |
+| Health | An actual request to `http://localhost:3000/api/health` returned HTTP 200 with PostgreSQL connected. |
+| Git and client output checks | Staged diff passed whitespace validation. A credential scan checked 95 source files and 21 compiled client assets. All 24 relative documentation links resolved. Local environment and screenshots are ignored by Git. |
+
+Phase 2 screenshots are under `screenshots/` with `phase-2-editor`, `phase-2-analysis`, `phase-2-review`, and `phase-2-approved` prefixes and separate desktop/mobile files.
+
+The current interface exposes the latest analysis and displays the most recent approved set, including after a JD revision changes. Earlier persisted analyses and approved sets remain in PostgreSQL. There is no history browser or scheduled cleanup in this phase. Live use requires a synchronous structured-output model and a host that allows the configured request deadline. The provider used to seed a draft remains attached to the approved snapshot.
+
 ## Phase 1 — application foundation
 
 Implemented in the existing project folder. The foundation runs as one Next.js Node application with PostgreSQL persistence. It includes secure workspace sessions, an isolated synthetic demo, campaign creation, manual requirement approval, database counts and audit activity, eight linked workspace areas, and an uncached database-aware health endpoint.

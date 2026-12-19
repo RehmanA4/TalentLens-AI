@@ -14,7 +14,7 @@ export default async function SettingsPage() {
       <dl><div><dt>Name</dt><dd>{workspace.name}</dd></div><div><dt>Your role</dt><dd><Badge>{role.toLowerCase()}</Badge></dd></div>
         <div><dt>Blind screening</dt><dd>{workspace.blindMode ? "Enabled" : "Disabled"}</dd></div>
         <div><dt>Data mode</dt><dd>{APP_DATA_MODE === "synthetic_demo" ? "Isolated synthetic demo" : "Private synthetic rehearsal"}</dd></div>
-        <div><dt>Configured AI provider</dt><dd>{AI_PROVIDER === "fixture" ? "Demo fixtures" : AI_PROVIDER === "gemini" ? "Gemini" : "OpenAI-compatible"} · Processing planned</dd></div></dl>
+        <div><dt>Job description analysis provider</dt><dd>{AI_PROVIDER === "fixture" ? "Synthetic demo" : AI_PROVIDER === "gemini" ? "Gemini" : "OpenAI-compatible"}</dd></div></dl>
     </Card>
     <Card className="content-card settings-card"><div className="section-heading"><div><h2>Appearance</h2>
       <p>Switch between light and dark themes on this browser.</p></div><ThemeToggle /></div></Card>

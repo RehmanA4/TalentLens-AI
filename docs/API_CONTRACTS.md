@@ -1,5 +1,19 @@
 # API contracts
 
+## Implemented Phase 2 campaign routes
+
+Session cookies protect these routes. Mutations also validate the request origin. Responses are private and uncached. `C` is `/api/v1/campaigns/{campaignId}`.
+
+| Method and route | Implemented behavior |
+| --- | --- |
+| `GET C` | Existing campaign detail plus update timestamp, latest approved JD revision, and current resume readiness. |
+| `PATCH C` | `{action:"edit", updatedAt, ...campaignFields}` updates campaign fields. `{action:"archive", updatedAt}` closes an open campaign. Conflicting timestamps return `409`. |
+| `DELETE C` | Owner-only. Accepts `{title,updatedAt}` as confirmation and returns `204`. Cascade removes the campaign and related records. |
+| `POST C/analyse-jd` | Accepts `{jdRevision}` for the current saved JD. Returns `201` with the completed run ID. Concurrent or stale requests return `409`, quota errors `429`, missing configuration `503`, and upstream timeout `504`. |
+| `GET C/analysis` | Returns the latest scoped run or null. Carries current phase, provenance, verified result, error code, and stale status. Used by the campaign progress display. |
+
+The original list and creation routes continue to work. Requirement add, edit, remove, individual review, import, and approval use the existing Next.js server-action pattern through `reviewRequirement`. The action validates each command and draft version, checks session and origin, and writes under the scoped campaign lock. There are no duplicate requirement REST mutations. Requests are capped at 96,000 bytes for campaign edits, 1,024 for deletion, and 512 for analyse requests.
+
 Proposed JSON API under `/api/v1`. In the route tables, `C` expands to `/api/v1/campaigns/{campaignId}`. All IDs are opaque UUIDs. Timestamps are UTC ISO 8601. Zod validates body, path, query, and provider responses. Allowlist updates to declared fields and refuse unknown fields for JSON mutations.
 
 ## Phase 1 endpoints

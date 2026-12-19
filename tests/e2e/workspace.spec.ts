@@ -59,8 +59,13 @@ test("protected dashboard, navigation, manual criteria, isolation, and sign-out"
     await page.getByLabel("Job description").fill("Build TypeScript APIs and document their PostgreSQL integration behavior.");
     await page.getByRole("button", { name: "Create hiring campaign" }).click();
     await expect(page.getByRole("heading", { name: "Platform Software Engineer" })).toBeVisible();
-    await page.getByLabel("Required criteria").fill("Implement and test TypeScript REST APIs");
-    await page.getByRole("button", { name: "Approve requirements" }).click();
+    await page.getByRole("button", { name: "Add requirement", exact: true }).click();
+    await page.getByLabel("Requirement title").fill("TypeScript REST APIs");
+    await page.getByLabel("Requirement description").fill("Implement and test TypeScript REST APIs");
+    await page.getByRole("button", { name: "Save requirement" }).click();
+    await page.getByRole("button", { name: "Approve requirement", exact: true }).click();
+    await page.getByRole("button", { name: "Approve reviewed requirements" }).click();
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Approved requirements" })).toBeVisible();
     await page.screenshot({ path: `screenshots/phase-1-campaign-${info.project.name}.png`, fullPage: true });
     const other = await context.newPage();

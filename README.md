@@ -4,7 +4,7 @@ TalentLens AI gives recruiters a place to define role requirements, review evide
 
 ## Project status
 
-Phase 1 implements the TalentLens AI workspace, sign-in and sign-out, a database-backed dashboard, campaign creation, and manual requirement approval. Candidates, Resume Upload, Recruitment Pipeline, Interview Preparation, and Job Posting Studio show planned workflows. All workspaces use synthetic data for the buildathon.
+Phase 2 adds job description analysis and editable, source-linked requirements to the workspace. Recruiters can manage campaigns, review each criterion, and explicitly approve a versioned requirement set. Candidates, Resume Upload, Recruitment Pipeline, Interview Preparation, and Job Posting Studio show planned workflows. Use synthetic data for the buildathon.
 
 ## Planning documents
 
@@ -42,6 +42,8 @@ Open [TalentLens AI](http://localhost:3000) or check [application health](http:/
 
 Set `APP_DATA_MODE=synthetic_demo`, use `AI_PROVIDER=fixture`, and leave both AI keys blank. Restart the app, then choose **Open a synthetic demo workspace** on the login page. Each new browser session can start an isolated empty workspace.
 
+Create a campaign and select **Use synthetic sample description**. In the campaign, select **Analyse synthetic sample**. The labelled result includes source excerpts, role context, and clarification questions. Edit, add, or remove requirements, mark each remaining item reviewed, then confirm **Approve reviewed requirements**. A subsequent job description edit preserves the prior approved set and requires a current approval before the campaign is ready for resumes.
+
 For credential-based sign-in, run the provisioning script in PowerShell. Use a unique synthetic address and a password of 12–128 characters. The script creates an owner and an empty workspace.
 
 ```powershell
@@ -52,6 +54,19 @@ try { npm.cmd run demo:create } finally {
     Remove-Item Env:TALENTLENS_DEMO_PASSWORD, Env:TALENTLENS_DEMO_EMAIL
 }
 ```
+
+### Configure live JD analysis for a private rehearsal
+
+Set `APP_DATA_MODE=synthetic_rehearsal` and restart Next.js after changing server configuration. Sign in with a provisioned account and use a synthetic job description. Set `AI_MODEL` to a model ID your provider account can access.
+
+| Provider | Configuration |
+| --- | --- |
+| Gemini | `AI_PROVIDER=gemini`, `GEMINI_API_KEY`, and `AI_MODEL`. The model needs REST structured JSON output. |
+| OpenAI-compatible | `AI_PROVIDER=openai_compatible`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_BASE_URL` ending in the provider's API version segment, and `AI_MODEL`. Use `https://integrate.api.nvidia.com/v1` for NVIDIA's hosted API. |
+
+`OPENAI_COMPATIBLE_RESPONSE_FORMAT` selects `json_schema` or `json_object`. Set `OPENAI_COMPATIBLE_TOKEN_FIELD=max_completion_tokens` only when the configured model requires it. The defaults are a 60-second total request budget, up to two transient retries, and 4,096 output tokens. Configure them using `AI_REQUEST_TIMEOUT_MS`, `AI_MAX_RETRIES`, and `AI_MAX_OUTPUT_TOKENS`. A live failure has its own status and error. Fixture output is available only in fixture mode and requires the supplied synthetic description.
+
+Live Gemini and OpenAI-compatible credentials were unavailable during Phase 2 verification. Both adapters were exercised with mocked responses. Public demo sessions use local fixture playback.
 
 ### Checks and production
 

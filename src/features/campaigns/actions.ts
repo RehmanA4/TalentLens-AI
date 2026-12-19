@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireWorkspace, trustedMutation } from "@/lib/auth/session";
-import { CampaignLimit, campaignInput, createCampaign, approveRequirements } from "./data";
+import { CampaignError, CampaignLimit, campaignInput, createCampaign } from "./data";
+import { changeRequirements, reviewCommand } from "./requirement-review";
 
 export async function saveCampaign(_previous: string, form: FormData) {
   if (!(await trustedMutation())) return "Reload the page and try again.";
@@ -21,28 +22,18 @@ export async function saveCampaign(_previous: string, form: FormData) {
   redirect(`/campaigns/${id}?created=1`);
 }
 
-export async function approveCampaignRequirements(campaignId: string, _previous: string, form: FormData) {
-  if (!(await trustedMutation())) return "Reload the page and try again.";
+export async function reviewRequirement(campaignId: string, command: unknown) {
+  if (!(await trustedMutation())) return { error: "Reload the page and try again." };
   const session = await requireWorkspace();
-  if (!z.uuid().safeParse(campaignId).success) return "Campaign unavailable.";
-  const input = z.object({
-    required: z.string().max(5000),
-    preferred: z.string().max(5000),
-  }).safeParse({ required: form.get("required"), preferred: form.get("preferred") });
-  if (!input.success) return "Keep each group under 5,000 characters.";
-  const entries = [
-    ...input.data.required.split("\n").map((description) => ({ description: description.trim(), priority: "REQUIRED" as const })),
-    ...input.data.preferred.split("\n").map((description) => ({ description: description.trim(), priority: "PREFERRED" as const })),
-  ].filter(({ description }) => description).map((entry) => ({ ...entry, category: "Qualification" }));
-  if (!entries.some(({ priority }) => priority === "REQUIRED") ||
-    entries.length > 12 || entries.some(({ description }) => description.length > 500)) {
-    return "Enter at least one required criterion and at most 12 criteria total, each 500 characters or fewer.";
-  }
+  if (!z.uuid().safeParse(campaignId).success) return { error: "Campaign unavailable." };
+  const input = reviewCommand.safeParse(command);
+  if (!input.success) return { error: "Enter a valid title, description, category, and priority." };
   try {
-    if (!(await approveRequirements(session.workspace.id, session.user.id, campaignId, entries))) return "This campaign already has approved requirements or is unavailable.";
-  } catch {
-    return "Requirements could not be saved. Try again.";
+    await changeRequirements(session.workspace.id, session.user.id, campaignId, input.data);
+  } catch (error) {
+    return { error: error instanceof CampaignError ? error.message : "Requirements could not be saved. Try again." };
   }
   revalidatePath(`/campaigns/${campaignId}`);
-  return "";
+  revalidatePath("/dashboard");
+  return { error: null };
 }

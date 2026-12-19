@@ -75,6 +75,6 @@ export function WorkspaceShell({ children, workspace, name, logout }: {
       </header>
       <main id="workspace-content" className="workspace-main" tabIndex={-1}>{children}</main>
     </div>
-    <Toaster position="bottom-right" richColors />
+    <Toaster position="bottom-right" richColors visibleToasts={1} toastOptions={{ className: "workspace-toast" }} />
   </div>;
 }

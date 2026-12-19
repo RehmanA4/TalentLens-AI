@@ -8,6 +8,13 @@ Phase 1 uses salted scrypt password hashes for privately provisioned accounts, r
 
 The checklist below describes the intended controls for later workflows. The Better Auth proposal has been replaced by server-stored sessions. Uploads and provider calls are unavailable in Phase 1. Public demo workspaces expire after eight hours. Scheduled purging of expired demo data and rate windows is a future operational task.
 
+## Implemented Phase 2 controls
+
+- Provider keys stay on the server. Only the operator's configured HTTPS endpoints are used, redirects are rejected, and provider error bodies are discarded. Public demo workspaces are gated to fixture configuration.
+- JD text is bounded and passed in a separate data message. Provider calls have no tools. Structured validation checks response size, schema, mandatory/preferred values, and each quoted excerpt against the saved description. A policy filter excludes obvious personal criteria from generated drafts and flags them for review. Recruiter entries receive the same criterion filter. These checks support human review and do not establish semantic correctness or fairness.
+- Analysis runs use a total deadline, bounded transient retries, revision checks, workspace quotas, and a global live quota. The successful result and initial draft commit with an audit event. Failed results contain a safe code, and interrupted or superseded runs cannot approve requirements.
+- Each approval is recruiter initiated, with individual review and confirmation of the set. Editing a reviewed item clears its review flag. Job description changes invalidate resume readiness without deleting prior approvals. Deletion requires owner access, exact title confirmation, and the current campaign timestamp.
+
 ## Access and isolation
 
 - Authenticate through Better Auth server sessions with secure, HTTP-only cookies in HTTPS environments and explicit trusted origins. Resolve workspace membership from the session on each protected request. Restrict workspace settings and candidate deletion to owners. Reviewers can create or operate campaigns and move candidates within their authorized workspace.

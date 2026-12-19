@@ -4,13 +4,14 @@ import { useActionState, startTransition } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/primitives";
-import { approveCampaignRequirements, saveCampaign } from "./actions";
+import { saveCampaign } from "./actions";
+import { sampleJd } from "./jd-sample";
 
 type Fields = { title: string; company: string; department: string; location: string; employmentType: string; jobDescription: string };
 
 export function CampaignForm() {
   const [error, action, pending] = useActionState(saveCampaign, "");
-  const { register, handleSubmit } = useForm<Fields>();
+  const { register, handleSubmit, setValue } = useForm<Fields>();
   return <form action={action} className="form-stack" onSubmit={handleSubmit((fields) => {
     const data = new FormData();
     Object.entries(fields).forEach(([key, value]) => data.set(key, value));
@@ -27,18 +28,8 @@ export function CampaignForm() {
       <option value="CONTRACT">Contract</option><option value="INTERNSHIP">Internship</option>
     </Select></label>
     <label>Job description<Textarea rows={7} minLength={20} maxLength={20000} required {...register("jobDescription")} /></label>
+    <div><Button type="button" variant="outline" onClick={() => setValue("jobDescription", sampleJd)}>Use synthetic sample description</Button></div>
     {error && <p role="alert" className="form-error">{error}</p>}
     <div><Button type="submit" disabled={pending}>{pending ? "Creating…" : "Create hiring campaign"}</Button></div>
-  </form>;
-}
-
-export function ApprovalForm({ campaignId }: { campaignId: string }) {
-  const [error, action, pending] = useActionState(approveCampaignRequirements.bind(null, campaignId), "");
-  return <form action={action} className="form-stack">
-    <p className="muted">Use one observable, job-related criterion per line. Approval records this version for later evaluation.</p>
-    <label>Required criteria<Textarea name="required" rows={4} maxLength={5000} required /></label>
-    <label>Preferred criteria<Textarea name="preferred" rows={3} maxLength={5000} /></label>
-    {error && <p role="alert" className="form-error">{error}</p>}
-    <div><Button type="submit" disabled={pending}>{pending ? "Approving…" : "Approve requirements"}</Button></div>
   </form>;
 }

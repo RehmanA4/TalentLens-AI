@@ -1,0 +1,81 @@
+import { expect, test } from "@playwright/test";
+import { findSession } from "../../src/lib/auth/store";
+import { db } from "../../src/lib/db/client";
+
+test("reviews a labelled synthetic JD analysis and retains approval after an edit", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Open a synthetic demo workspace" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const token = (await page.context().cookies()).find((cookie) => cookie.name === "talentlens");
+  const session = await findSession(token?.value);
+  if (!session) throw new Error("Synthetic workspace session missing");
+  const suffix = info.project.name;
+  try {
+    await page.getByRole("link", { name: "Create campaign", exact: true }).click();
+    await page.getByLabel("Job title").fill("Platform Software Engineer");
+    await page.getByLabel("Company").fill("Harborlight Systems");
+    await page.getByLabel("Department").fill("Platform Engineering");
+    await page.getByLabel("Location").fill("Remote in Canada");
+    await page.getByRole("button", { name: "Use synthetic sample description" }).click();
+    await page.getByRole("button", { name: "Create hiring campaign" }).click();
+    const editor = page.getByRole("region", { name: "Job description editor" });
+    await expect(editor.getByRole("button", { name: "Analyse synthetic sample" })).toBeVisible();
+    await page.screenshot({ path: `screenshots/phase-2-editor-${suffix}.png`, fullPage: true });
+    await editor.getByRole("button", { name: "Analyse synthetic sample" }).click();
+    const output = page.getByRole("region", { name: "Analysis results" });
+    await expect(output.getByText("Synthetic demo analysis", { exact: true })).toBeVisible();
+    await expect(output.getByText("Ambiguous requirements", { exact: true })).toBeVisible();
+    await output.screenshot({ path: `screenshots/phase-2-analysis-${suffix}.png` });
+    const review = page.getByRole("region", { name: "Requirement review" });
+    await expect(review.getByText("Job description · line 5")).toBeVisible();
+    const first = review.getByRole("article", { name: "TypeScript API development" });
+    await first.getByRole("button", { name: "Edit", exact: true }).click();
+    await first.getByLabel("Requirement title").fill("Build TypeScript APIs");
+    await first.getByRole("button", { name: "Save requirement" }).click();
+    await expect(review.getByRole("article", { name: "Build TypeScript APIs" }).getByText("Recruiter-edited")).toBeVisible();
+    await review.getByRole("button", { name: "Add requirement", exact: true }).click();
+    await review.getByLabel("Requirement title").fill("API documentation");
+    await review.getByLabel("Requirement description").fill("Document API behavior and error responses.");
+    await review.getByRole("combobox", { name: "Priority", exact: true }).selectOption("PREFERRED");
+    await review.getByRole("button", { name: "Save requirement" }).click();
+    await expect(review.getByRole("article", { name: "API documentation" })).toBeVisible();
+    const ambiguous = review.getByRole("article", { name: "Experience with similar platforms" });
+    await ambiguous.getByRole("button", { name: "Remove" }).click();
+    await expect(ambiguous).toHaveCount(0);
+    await review.getByRole("combobox", { name: "Filter by priority", exact: true }).selectOption("PREFERRED");
+    await expect(review.getByRole("article")).toHaveCount(2);
+    await review.getByRole("combobox", { name: "Filter by priority", exact: true }).selectOption("");
+    await review.screenshot({ path: `screenshots/phase-2-review-${suffix}.png` });
+    await expect(review.getByRole("button", { name: "Approve reviewed requirements" })).toBeDisabled();
+    for (let reviewed = 1; reviewed <= 5; reviewed++) {
+      await review.getByRole("button", { name: "Approve requirement", exact: true }).first().click();
+      await expect(review.getByText(`${reviewed} of 5 reviewed`, { exact: true })).toBeVisible();
+    }
+    await review.getByRole("button", { name: "Approve reviewed requirements" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("Campaign ready for resume processing.")).toBeVisible();
+    await page.screenshot({ path: `screenshots/phase-2-approved-${suffix}.png`, fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await editor.getByRole("textbox", { name: "Job description", exact: true }).fill("Updated synthetic role description. Define work on internal TypeScript APIs.");
+    await editor.getByRole("button", { name: "Save campaign" }).click();
+    await expect(output.getByText("These results refer to an earlier description.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Approved campaign" }).getByText("The job description changed after approval.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Campaign ready for resume processing.")).toHaveCount(0);
+    await editor.getByRole("button", { name: "Archive campaign" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+    await editor.getByRole("button", { name: "Delete campaign" }).click();
+    const confirmation = page.getByRole("dialog", { name: "Delete campaign" });
+    await expect(confirmation.getByRole("button", { name: "Delete permanently" })).toBeDisabled();
+    await confirmation.getByLabel("Confirm campaign title").fill("Platform Software Engineer");
+    await confirmation.getByRole("button", { name: "Delete permanently" }).click();
+    await expect(page).toHaveURL(/\/campaigns$/);
+    expect(errors).toEqual([]);
+  } finally {
+    await db().workspace.delete({ where: { id: session.workspace.id } });
+    await db().user.delete({ where: { id: session.user.id } });
+  }
+});

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { db } from "@/lib/db/client";
+import type { Prisma } from "@/generated/prisma/client";
 
 export const campaignInput = z.object({
   title: z.string().trim().min(2).max(160),
@@ -38,20 +39,60 @@ export async function createCampaign(workspaceId: string, actorId: string, input
   });
 }
 
-export async function approveRequirements(workspaceId: string, actorId: string, campaignId: string, entries: { category: string; description: string; priority: "REQUIRED" | "PREFERRED" }[]) {
+export class CampaignError extends Error {
+  constructor(public readonly code: string, public readonly status: number, message: string) { super(message); }
+}
+
+export function campaignKey(workspaceId: string, campaignId: string) {
+  return { workspaceId_id: { workspaceId, id: campaignId } };
+}
+
+export async function lockCampaign(tx: Prisma.TransactionClient, workspaceId: string, campaignId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "HiringCampaign" WHERE "workspaceId" = ${workspaceId}::uuid AND "id" = ${campaignId}::uuid FOR UPDATE`;
+  const campaign = await tx.hiringCampaign.findUnique({ where: campaignKey(workspaceId, campaignId) });
+  if (!campaign) throw new CampaignError("NOT_FOUND", 404, "Campaign unavailable.");
+  return campaign;
+}
+
+export function requireOpen(status: string) {
+  if (status === "CLOSED") throw new CampaignError("CAMPAIGN_ARCHIVED", 409, "This campaign is archived.");
+}
+
+export const campaignMutation = z.union([
+  campaignInput.extend({ updatedAt: z.iso.datetime(), action: z.literal("edit") }).strict(),
+  z.strictObject({ updatedAt: z.iso.datetime(), action: z.literal("archive") }),
+]);
+
+export const deletionInput = z.strictObject({ updatedAt: z.iso.datetime(), title: z.string().max(160) });
+
+export async function changeCampaign(workspaceId: string, actorId: string, campaignId: string,
+  input: z.infer<typeof campaignMutation> | (z.infer<typeof deletionInput> & { action: "delete" }),
+) {
   return db().$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "HiringCampaign" WHERE "workspaceId" = ${workspaceId}::uuid AND "id" = ${campaignId}::uuid FOR UPDATE`;
-    const campaign = await tx.hiringCampaign.findUnique({ where: { workspaceId_id: { workspaceId, id: campaignId } } });
-    if (!campaign || campaign.status === "CLOSED") return false;
-    const latest = await tx.requirementSet.findFirst({ where: { workspaceId, campaignId }, orderBy: { revision: "desc" } });
-    if (latest?.approvedAt && latest.jdRevision === campaign.jdRevision) return false;
-    await tx.requirementSet.create({ data: {
-      workspaceId, campaignId, revision: (latest?.revision ?? 0) + 1, jdRevision: campaign.jdRevision,
-      approvedAt: new Date(), approvedById: actorId,
-      requirements: { create: entries.map((entry, displayOrder) => ({ ...entry, displayOrder })) },
-    } });
-    await tx.hiringCampaign.update({ where: { workspaceId_id: { workspaceId, id: campaignId } }, data: { status: "ACTIVE" } });
-    await tx.auditEvent.create({ data: { workspaceId, actorId, action: "REQUIREMENTS_APPROVED", entityType: "HiringCampaign", entityId: campaignId, metadata: { title: campaign.title } } });
-    return true;
+    const campaign = await lockCampaign(tx, workspaceId, campaignId);
+    if (campaign.updatedAt.toISOString() !== input.updatedAt) {
+      throw new CampaignError("VERSION_MISMATCH", 409, "This campaign changed. Refresh before trying again.");
+    }
+    const where = campaignKey(workspaceId, campaignId);
+    const auditAction = input.action === "edit" ? "CAMPAIGN_UPDATED" : input.action === "archive" ? "CAMPAIGN_ARCHIVED" : "CAMPAIGN_DELETED";
+    if (input.action === "delete") {
+      if (input.title !== campaign.title) throw new CampaignError("CONFIRM_TITLE", 422, "Enter the campaign title exactly to confirm deletion.");
+      await tx.hiringCampaign.delete({ where });
+    } else {
+      requireOpen(campaign.status);
+      const changed = input.action === "edit" && input.jobDescription !== campaign.jobDescription;
+      if (input.action === "edit") {
+        const { action: _action, updatedAt: _updatedAt, ...fields } = input;
+        void _action;
+        void _updatedAt;
+        await tx.hiringCampaign.update({ where, data: { ...fields, ...(changed && { jdRevision: { increment: 1 } }) } });
+      } else {
+        await tx.hiringCampaign.update({ where, data: { status: "CLOSED" } });
+      }
+      if (changed || input.action === "archive") {
+        await tx.jobDescriptionAnalysis.updateMany({ where: { workspaceId, campaignId, status: "ANALYSING" }, data: { status: "STALE", completedAt: new Date() } });
+      }
+    }
+    await tx.auditEvent.create({ data: { workspaceId, actorId, action: auditAction, entityType: "HiringCampaign", entityId: campaignId } });
   });
 }

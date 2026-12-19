@@ -16,6 +16,10 @@ const schema = z.object({
   OPENAI_COMPATIBLE_API_KEY: optional,
   OPENAI_COMPATIBLE_BASE_URL: optional.pipe(z.url({ protocol: /^https$/ }).optional()),
   OPENAI_COMPATIBLE_RESPONSE_FORMAT: z.enum(["json_schema", "json_object"]).default("json_schema"),
+  OPENAI_COMPATIBLE_TOKEN_FIELD: z.enum(["max_tokens", "max_completion_tokens"]).default("max_tokens"),
+  AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(60_000),
+  AI_MAX_RETRIES: z.coerce.number().int().min(0).max(2).default(2),
+  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(256).max(16_384).default(4096),
 }).refine((value) => value.APP_DATA_MODE !== "synthetic_demo" ||
   (value.AI_PROVIDER === "fixture" && !value.GEMINI_API_KEY && !value.OPENAI_COMPATIBLE_API_KEY),
 { path: ["APP_DATA_MODE"] });

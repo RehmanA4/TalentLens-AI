@@ -12,16 +12,18 @@ export function IconTooltip({ label, children }: { label: string; children: Reac
   </Tooltip.Root></Tooltip.Provider>;
 }
 
-export function ConfirmDialog({ title, detail, action }: { title: string; detail: string; action: () => Promise<void> }) {
+export function ConfirmDialog({ title, detail, action, disabled, primary }: {
+  title: string; detail: string; action: () => Promise<void>; disabled?: boolean; primary?: boolean;
+}) {
   return <AlertDialog.Root>
-    <AlertDialog.Trigger asChild><Button type="button" variant="ghost">{title}</Button></AlertDialog.Trigger>
+    <AlertDialog.Trigger asChild><Button type="button" variant={primary ? "primary" : "outline"} disabled={disabled}>{title}</Button></AlertDialog.Trigger>
     <AlertDialog.Portal><AlertDialog.Overlay className="overlay" />
       <AlertDialog.Content className="confirm-dialog">
         <AlertDialog.Title>{title}</AlertDialog.Title>
         <AlertDialog.Description className="muted">{detail}</AlertDialog.Description>
         <div className="dialog-actions">
           <AlertDialog.Cancel asChild><Button type="button" variant="outline">Cancel</Button></AlertDialog.Cancel>
-          <form action={action}><AlertDialog.Action asChild><Button type="submit">Confirm</Button></AlertDialog.Action></form>
+          <AlertDialog.Action asChild><Button type="button" onClick={() => void action()}>Confirm</Button></AlertDialog.Action>
         </div>
       </AlertDialog.Content>
     </AlertDialog.Portal>

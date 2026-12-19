@@ -17,7 +17,11 @@ export default async function Dashboard() {
     db().auditEvent.findMany({ where: { workspaceId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 5 }),
     db().requirementSet.count({ where: { workspaceId, approvedAt: { not: null } } }),
   ]);
-  const labels = { CAMPAIGN_CREATED: "Campaign created", REQUIREMENTS_APPROVED: "Requirements approved", STAGE_CHANGED: "Pipeline stage changed" };
+  const labels = {
+    CAMPAIGN_CREATED: "Campaign created", CAMPAIGN_UPDATED: "Campaign updated", CAMPAIGN_ARCHIVED: "Campaign archived",
+    CAMPAIGN_DELETED: "Campaign deleted", JD_ANALYSIS_COMPLETED: "Job description analysed", JD_ANALYSIS_FAILED: "Analysis failed",
+    REQUIREMENTS_UPDATED: "Requirement draft updated", REQUIREMENTS_APPROVED: "Requirements approved", STAGE_CHANGED: "Pipeline stage changed",
+  };
   const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   const activity = logs.map((log) => ({
     id: log.id, action: labels[log.action], date: date.format(log.createdAt),

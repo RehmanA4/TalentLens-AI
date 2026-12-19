@@ -1,5 +1,13 @@
 # Architecture
 
+## Implemented Phase 2 JD workflow
+
+One Next.js application serves the campaign workspace and makes bounded server-side requests through `src/lib/ai/provider.ts`. The Gemini adapter sends `generateContent` REST requests with native schema output. The OpenAI-compatible adapter sends synchronous `chat/completions` requests using native schema output or JSON-object mode. The deterministic fixture adapter returns original data for the bundled synthetic JD. All paths run through Zod and source-text validation before persistence. Live failures retain their provider and error state. [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output) · [OpenAI structured output](https://developers.openai.com/api/docs/guides/structured-outputs) · [NVIDIA LLM API](https://docs.api.nvidia.com/nim/reference/llm-apis)
+
+`JobDescriptionAnalysis` stores revision, provider, model, phase, bounded structured result, and a safe error code. An analysis lease and campaign row lock serialize reservations. The HTTP request executes outside the transaction. Completion reacquires the lock to verify the current revision, then atomically commits the result, audit event, and a new review draft if none exists. A later successful analysis keeps existing draft edits until the recruiter explicitly imports its criteria.
+
+`RequirementSet` provides a versioned draft and immutable approved snapshots. The application checks draft versions on every review mutation. Every criterion must be individually reviewed before final approval. Quoted evidence carries its original source line. Material recruiter edits clear the AI excerpt rather than misattributing it. Readiness checks the current job description revision against the most recent approved set. The Phase 2 migration adds compatible defaults for existing Phase 1 records.
+
 ## Runtime and dependencies
 
 Phase 1 deploys one Next.js Node process and one PostgreSQL database. There is no worker or broker. Future MVP intake will use bounded request-scoped processing with persisted document and run states. Consider a PostgreSQL-backed worker only if observed job duration or host timeouts exceed what the one-process design can support. The queue and lease design below is the Phase 0 contingency.
