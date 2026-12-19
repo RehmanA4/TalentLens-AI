@@ -1,16 +1,30 @@
 # TalentLens AI
 
-Open **Agent Command Center** from the dashboard or sidebar. Select a campaign, enter an instruction, and review the tools and candidate scope before approving. Each tool records a result, timing and any artifact links. You can resume an approved run from history after refreshing the page. Select one candidate explicitly for interview preparation or two to three for comparison. Evidence work is bounded to five candidates, and recruiters retain control of hiring and publishing decisions.
+TalentLens AI is an evidence-driven recruiter workspace. Screening a large resume batch takes time, and recruiting teams need to explain which qualifications are documented and which still need verification. TalentLens turns an approved job description and a batch of resumes into cited evidence recruiters can inspect, compare and discuss.
 
-TalentLens AI gives recruiters a place to define role requirements, review evidence from a batch of resumes, and prepare interviews and job postings. Recruiters approve the criteria and make every pipeline decision. Evidence cards show the relevant resume excerpts and their locations.
+## What you can do
 
-After approving requirements and processing resumes, open the campaign’s evidence workspace. Analyse eligible candidates, filter the matrix, compare two or three profiles, and open citations for review. Confirm or reverse shortlist decisions on the candidate profile. The dashboard and pipeline reflect those decisions.
+- Analyse a job description and approve or revise its requirements.
+- Process synthetic PDF and DOCX batches, inspect page or paragraph citations, and compare candidates against the same criteria.
+- Prepare sourced interview kits and manage notes, shortlists and stage changes.
+- Generate and edit a job advertisement, export a platform-specific draft, and review curated publishing recommendations.
+- Give the Agent Command Center a natural-language instruction, inspect its plan, approve the tools and scope, and open the resulting artifacts.
 
-`EVIDENCE_MAX_CONCURRENT` defaults to two and also accepts one. Each analysis uses an individual request that can run for the configured AI deadline plus database work. See [verification and limitations](docs/PROGRESS.md).
+The agent follows **Plan → Approve → Execute → Observe → Review**. A Zod schema validates its structured plan. An allowlist limits it to scoped recruitment services, and PostgreSQL records execution status and artifacts. Recruiters make all shortlist, stage, hiring and publishing decisions.
+
+**Stack:** Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, Zod, Google Gemini and OpenAI-compatible provider adapters, Vitest, and Playwright.
+
+[GitHub repository](https://github.com/RehmanA4/TalentLens-AI) · [Buildathon demo script](docs/SUBMISSION.md)
+
+## Screenshots
+
+![Agent Command Center with a completed synthetic run](docs/media/agent-command-center.png)
+
+[Candidate evidence](docs/media/candidate-evidence.png) · [Job Posting Studio](docs/media/job-posting-studio.png)
 
 ## Project status
 
-The buildathon workflow covers approved job descriptions, PDF and DOCX batches, cited candidate evidence, manual shortlisting, interview kits, and job posting drafts. The Job Posting Studio uses approved requirements and documented campaign facts to produce an editable advertisement and six platform formats with curated recommendations. Use synthetic data for the buildathon.
+The buildathon demo uses isolated fixture workspaces and bundled synthetic resumes. Private synthetic rehearsals can be configured for live Gemini or an OpenAI-compatible provider. [Verification results](docs/PROGRESS.md)
 
 ## Planning documents
 
@@ -120,4 +134,4 @@ The public workflow uses the bundled samples and labels fixture results. The Age
 3. In a release shell for that database, set `DIRECT_DATABASE_URL` to the Neon direct TLS URL. Run `npm ci`, `npm run db:validate`, `npm run db:migrate`, and `npx prisma migrate status`. Prisma CLI uses the direct URL when set and otherwise uses `DATABASE_URL`. The application uses `DATABASE_URL` only. `npm run build` generates the client and leaves migrations to the release job.
 4. After an authorized deployment, check `GET /api/health` for HTTP 200 and database connectivity. Open an anonymous demo in a fresh browser, upload bundled resumes, and approve and execute a multi-step agent plan. The Vercel app cap is 4 MiB per file within the default 4.5 MB platform body limit. Parsing and qualification calls run separately. Agent execution advances one persisted step per request with a 130-second tool deadline and a 150-second route limit. [Vercel Functions limits](https://vercel.com/docs/functions/limitations)
 
-Hosted Neon connectivity and Vercel execution are pending verification against an actual target.
+All nine migrations were applied to the dedicated Neon database in AWS Singapore. See the [progress log](docs/PROGRESS.md) for hosted verification status.

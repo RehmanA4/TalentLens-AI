@@ -1,5 +1,13 @@
 # Progress log
 
+## Phase 9 — Deployment and submission
+
+The Phase 9 private Gemini rehearsal used a new local synthetic workspace and a bundled file. Gemini model listing returned HTTP 200. `gemini-3.5-flash` produced a validated plan (HTTP 201 in 9.404 s). No job posting existed before recruiter approval. The approved run completed in 12.275 s. It reused existing current synthetic evidence (109 ms), summarized it (70 ms), generated a live LinkedIn draft (11.303 s), and returned three curated platform recommendations (36 ms). The browser opened the linked LinkedIn variant and PostgreSQL readback showed Gemini model provenance on the run and posting. The temporary local rehearsal workspace was removed. NVIDIA's Phase 8 degraded-function result remains in the record.
+
+Runtime and migration Neon credentials were reassigned to the correct pooled and direct endpoints in the gitignored production configuration. Read-only TLS probes reached both AWS Singapore endpoints. `prisma migrate deploy` applied all nine migrations on the dedicated empty database and `prisma migrate status` reported up to date. Post-migration checks found nine completed migrations, zero users and zero workspaces. No private rehearsal data was copied.
+
+The local launcher explicitly loads the development environment before invoking Next.js so an ignored production environment file does not take precedence for local rehearsals. Vercel configuration selects Singapore. The public environment is prepared for fixture-only synthetic access with a new secret. The final [submission description and script](SUBMISSION.md) and README screenshots are part of the release handoff.
+
 ## Phases 7 and 8 — Workflow polish and release readiness
 
 The dashboard tracks setup milestones from persisted campaign, upload, evidence, interview and posting records. The agent displays the configured planning provider and model and uses bounded requests. Desktop and mobile tests confirm Generate plan becomes enabled with a campaign and valid instruction, a temporary failure clears progress and permits retry, and an approved plan generates a LinkedIn variant and returns curated platform recommendations. Other browser workflows covered campaigns, resume upload, evidence and comparison, interview preparation, pipeline review, postings and isolated demo sessions.

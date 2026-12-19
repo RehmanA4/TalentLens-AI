@@ -1,6 +1,14 @@
+import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
+
+const localEnv = fileURLToPath(new URL("../.env", import.meta.url));
+if (existsSync(localEnv)) process.loadEnvFile(localEnv);
+if (!process.env.DATABASE_URL || !process.env.AUTH_SECRET) {
+  console.error("Configure DATABASE_URL and AUTH_SECRET in the local .env before launching.");
+  process.exit(1);
+}
 
 const [mode = "demo", portArgument = "3000", runtime = "dev"] = process.argv.slice(2);
 const port = Number(portArgument);
