@@ -29,7 +29,7 @@ export function InterviewStudio({ campaigns, campaignId, candidates, candidateId
   const [busy, setBusy] = useState<"generate" | "save" | null>(null);
   const [error, setError] = useState("");
   const dirty = Boolean(active && JSON.stringify(questions) !== JSON.stringify(active.document.questions));
-  const provenance = active?.provider === "fixture" ? "Synthetic demo interview kit" : "Live AI interview kit";
+  const provenance = active?.provider === "fixture" ? "Synthetic demo interview kit" : active?.provider === "local_synthetic" ? "Local synthetic interview kit" : "Live AI interview kit";
   const payload = active && { ...active.document, questions };
   function open(kit: Kit) {
     setSelected(kit.id); setQuestions(kit.document.questions); setFocus(kit.document.focus);

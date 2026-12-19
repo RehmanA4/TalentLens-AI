@@ -11,7 +11,7 @@ import { requireApproved } from "@/features/resumes/intake";
 import { approvedSample } from "@/features/resumes/demo";
 import { fixtureEvidence } from "./demo";
 import { evidencePrompt } from "./prompt";
-import { citationCatalog, evidenceSchema, evidenceState, groundEvidence, privateOrInstruction } from "./schema";
+import { citationCatalog, evidenceSchema, evidenceState, groundEvidence, localEvidence, privateOrInstruction } from "./schema";
 import { protectedCriterion } from "@/features/campaigns/jd-schema";
 
 export const matchPurpose = "REQUIREMENT_MATCH";
@@ -35,7 +35,6 @@ async function candidateScope(workspaceId: string, candidateId: string) {
 export async function analyseEvidence(workspaceId: string, actorId: string, candidateId: string, cancellation?: AbortSignal, expectedSetId?: string) {
   const { campaignId } = await candidateScope(workspaceId, candidateId);
   const env = readEnv();
-  const provider = providerConfiguration(env);
   const reservation = await db().$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(90263, 4)`;
     const approved = await requireApproved(tx, workspaceId, campaignId);
@@ -57,7 +56,7 @@ export async function analyseEvidence(workspaceId: string, actorId: string, cand
     });
     if (!extraction) throw new CampaignError("EXTRACTION_REQUIRED", 409, "Process this candidate’s resume before analysing requirements.");
     const sample = approvedSample(extraction.document.checksum);
-    if (!sample) throw new CampaignError("SYNTHETIC_ONLY", 422, "Evidence analysis currently accepts the bundled synthetic resumes.");
+    if (!sample && !extraction.document.localSynthetic) throw new CampaignError("SYNTHETIC_ONLY", 422, "Evidence analysis currently accepts the bundled synthetic resumes.");
     const requirements = await tx.jobRequirement.findMany({ where: { setId: approved.id }, orderBy: { displayOrder: "asc" } });
     if (!requirements.length || requirements.some(({ title, description, clarification }) =>
       [title, description, clarification].some((part) => part && (protectedCriterion.test(part) || privateOrInstruction.test(part))))) {
@@ -66,27 +65,29 @@ export async function analyseEvidence(workspaceId: string, actorId: string, cand
     if (latest?.status === "PROCESSING") await tx.qualificationRun.update({
       where: { id: latest.id }, data: { status: "FAILED", errorCode: "INTERRUPTED", leaseUntil: null, completedAt: new Date() },
     });
+    const provider = extraction.document.localSynthetic ? null : providerConfiguration(env);
     const run = await tx.qualificationRun.create({ data: {
       workspaceId, campaignId, candidateId, documentId: extraction.documentId, setId: approved.id, purpose: matchPurpose,
-      origin: provider.kind, model: provider.model, extractionVersion: evidenceVersion, status: "PROCESSING",
+      origin: provider?.kind ?? "local_synthetic", model: provider?.model, extractionVersion: evidenceVersion, status: "PROCESSING",
       leaseUntil: new Date(Date.now() + env.AI_REQUEST_TIMEOUT_MS + 15_000),
     } });
-    return { run, requirements, extraction, sample };
+    return { run, requirements, extraction, sample, provider };
   });
   if (!reservation) return;
-  const { run, requirements, extraction, sample } = reservation;
+  const { run, requirements, extraction, sample, provider } = reservation;
   try {
     if (!(await allowAttempt("requirement-evidence", workspaceId, 10 * 60_000, 55))
-      || (provider.kind !== "fixture" && !(await allowAttempt("requirement-evidence-live", "global", 60 * 60_000, 60)))) {
+      || (provider && provider.kind !== "fixture" && !(await allowAttempt("requirement-evidence-live", "global", 60 * 60_000, 60)))) {
       throw new CampaignError("RATE_LIMIT", 429, "Evidence analysis limit reached. Try again later.");
     }
     const catalog = citationCatalog(extraction.document.segments, extraction.qualifications);
-    const evidence = await requestGrounded(provider, {
+    const evidence = provider ? await requestGrounded(provider, {
       system: evidencePrompt, schema: evidenceSchema, user: JSON.stringify({
         requirements: requirements.map(({ id, title, description, clarification }) => ({ id, title, description, clarification })),
         catalog: catalog.map(({ id, source, page, paragraph, quote }) => ({ id, source, page, paragraph, quote })),
-      }), fixture: () => fixtureEvidence(sample.id, requirements, catalog),
-    }, (output) => groundEvidence(output, requirements, catalog), cancellation);
+      }), fixture: () => fixtureEvidence(sample!.id, requirements, catalog),
+    }, (output) => groundEvidence(output, requirements, catalog), cancellation)
+      : groundEvidence(evidenceSchema.parse(localEvidence(requirements, catalog)), requirements, catalog);
     await db().$transaction(async (tx) => {
       const approved = await requireApproved(tx, workspaceId, campaignId);
       if (approved.id !== run.setId) throw new CampaignError("APPROVAL_CHANGED", 409, "The campaign’s approved requirements changed. Run analysis again.");
@@ -102,7 +103,7 @@ export async function analyseEvidence(workspaceId: string, actorId: string, cand
         } });
       }
       await tx.auditEvent.create({ data: { workspaceId, actorId, entityType: "Candidate", entityId: candidateId,
-        action: "EVIDENCE_COMPLETED", metadata: { provider: provider.kind, setId: run.setId } } });
+        action: "EVIDENCE_COMPLETED", metadata: { provider: run.origin, setId: run.setId } } });
     });
   } catch (cause) {
     const code = cause instanceof AnalysisError || cause instanceof CampaignError ? cause.code : "EVIDENCE_FAILED";

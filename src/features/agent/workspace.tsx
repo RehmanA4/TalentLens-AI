@@ -39,7 +39,7 @@ export function AgentWorkspace({ campaigns, campaignId, data }: {
     if (!monitoring || !runId) return;
     let live = true;
     const timer = setInterval(() => {
-      void callApi<Run>(`/api/v1/agent-runs/${runId}`).then(value => { if (live) update(value); }).catch(() => {});
+      void callApi<Run>(`/api/v1/agent-runs/${runId}`, { signal: AbortSignal.timeout(5000) }).then(value => { if (live) update(value); }).catch(() => {});
     }, 1250);
     return () => { live = false; clearInterval(timer); };
   }, [monitoring, runId]);
@@ -48,7 +48,7 @@ export function AgentWorkspace({ campaigns, campaignId, data }: {
     try {
       const next = await callApi<Run>("/api/v1/agent-runs", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ campaignId, instruction, candidateIds: selection }),
+        body: JSON.stringify({ campaignId, instruction, candidateIds: selection }), signal: AbortSignal.timeout(160_000),
       });
       update(next); setRunId(next.id);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not prepare a plan."); }
@@ -60,7 +60,7 @@ export function AgentWorkspace({ campaigns, campaignId, data }: {
     try {
       let current = run;
       const patch = (action: typeof first, version: number) => callApi<Run>(`/api/v1/agent-runs/${run.id}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, version }),
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, version }), signal: AbortSignal.timeout(160_000),
       });
       if (first !== "advance") {
         current = await patch(first, current.version);
@@ -74,7 +74,7 @@ export function AgentWorkspace({ campaigns, campaignId, data }: {
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The run could not continue.");
-      await callApi<Run>(`/api/v1/agent-runs/${run.id}`).then(update).catch(() => {});
+      await callApi<Run>(`/api/v1/agent-runs/${run.id}`, { signal: AbortSignal.timeout(5000) }).then(update).catch(() => {});
     } finally { setBusy(false); }
   }
   const successful = run?.steps.filter(step => step.status === "COMPLETED").length ?? 0;
@@ -117,6 +117,7 @@ export function AgentWorkspace({ campaigns, campaignId, data }: {
         {!run ? <p className="muted evidence-spaced">Enter an instruction to prepare a plan.</p> : <>
           <p className="evidence-spaced">{run.instruction}</p>
           <p className="muted evidence-spaced">{run.provider === "fixture" ? "Synthetic demo plan" : "Live AI plan"}
+            {run.provider !== "fixture" && ` · ${run.provider === "gemini" ? "Gemini" : "OpenAI-compatible"}`}
             {run.model && ` · ${run.model}`} · JD revision {run.jdRevision}</p>
           <p className="evidence-spaced"><strong>Candidate scope</strong>{" "}
             {run.candidates.length ? run.candidates.join(", ") : "Campaign only"}</p>

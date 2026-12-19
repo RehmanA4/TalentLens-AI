@@ -1,5 +1,17 @@
 # Progress log
 
+## Phases 7 and 8 — Workflow polish and release readiness
+
+The dashboard tracks setup milestones from persisted campaign, upload, evidence, interview and posting records. The agent displays the configured planning provider and model and uses bounded requests. Desktop and mobile tests confirm Generate plan becomes enabled with a campaign and valid instruction, a temporary failure clears progress and permits retry, and an approved plan generates a LinkedIn variant and returns curated platform recommendations. Other browser workflows covered campaigns, resume upload, evidence and comparison, interview preparation, pipeline review, postings and isolated demo sessions.
+
+Private rehearsal can accept newly created synthetic files with explicit consent. Migration `20261219000900_local_synthetic_resumes` adds the local-only document marker. Both an original PDF and DOCX outside the public manifest passed qualification extraction with source locations, evidence review with a verified excerpt, and interview kit generation and persistence. The tests confirmed public rejection, rejection without consent, and zero calls to the external provider. Local extraction recognizes conventional section headings, and potential matches require review.
+
+Installed stack is unchanged. Prisma schema validation, client generation and additive migration deployment passed. All nine local migrations are current. TypeScript, ESLint, 45 unit/component tests, 9 PostgreSQL tests and the production build passed. The full Playwright run passed 12 cases. Its two new agent assertions initially selected Next.js's route announcement as well as the expected alert. The corrected agent tests passed on desktop and mobile. The demo health endpoint returned HTTP 200 with PostgreSQL connected. The source and built browser asset scan found no configured credential values. Screenshots are under `test-results/phase-8-agent-desktop.png` and `test-results/phase-8-agent-mobile.png`.
+
+A single bounded probe against the configured NVIDIA model returned HTTP 400 with the degraded-function error in **318 ms**. The configured key was present. There was no live agent plan or downstream tool execution, and no fixture substitution. Gemini is available as an explicit configuration but no Gemini key was present at verification. The public demo remains fixture-only.
+
+The [Vercel/Neon release guide](../README.md#prepare-a-vercel-and-neon-release) documents the 4 MiB app upload cap, persisted agent steps, exact HTTPS origin, pooled runtime URL and optional direct CLI URL. Hosted verification remains pending an authorized Vercel and Neon target. The [security review](SECURITY.md#phase-7-and-8-review) covers authentication, workspace scope, source boundaries, persisted limits and recruiter approval.
+
 ## Phase 5B — Agent Command Center
 
 The Command Center prepares a structured plan and waits for recruiter approval. It calls a typed allowlist of existing campaign, evidence, comparison, interview, pipeline and posting services. Progress and partial batch results are durable. A failed step pauses later tools. The view retains the latest 20 runs per campaign, and scoped artifact links open the saved draft or interview kit.

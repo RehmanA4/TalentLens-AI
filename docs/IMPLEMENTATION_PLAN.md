@@ -48,3 +48,7 @@ Phase 1 implements campaign creation and manual approval. Phase 2 adds job descr
 | Time overrun | First cited evidence slips past Phase 2 | Prioritize the smallest usable evidence and comparison views. Use a labelled fixture rehearsal while recovering live calls. Preserve the security gates and spend remaining time on the core flow. |
 
 The buildathon demonstration is ready when a recruiter can create a campaign, approve its requirements, upload mixed-format synthetic resumes, analyse and inspect source evidence, compare candidates, shortlist manually, generate interview questions, and create a platform-specific posting. The demo owner can repeat this from a fresh session with legible provenance and safe handling of failures.
+
+## Phase 7 and 8 release gates
+
+Public submission uses fixture mode and isolated synthetic workspaces. A private rehearsal can choose a configured live provider with bundled synthetic files. Custom synthetic resumes use server-local processing. The release guide covers Node.js 24, Neon pooled and direct URLs, canonical HTTPS origin, health checks, and Vercel request and duration budgets. Live agent verification and hosted smoke tests remain open until a provider and deployment target are available.

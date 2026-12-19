@@ -126,3 +126,11 @@ Campaign creation includes default stages in one transaction. Requirement approv
 ## Release environment
 
 Phase 1 public demo sessions use isolated, expiring synthetic workspaces and require fixture configuration. The synthetic document library, parsing allowlist, and scheduled cleanup are scheduled with the upload workflow. A future private rehearsal can exercise configured live adapters. Keep each toolchain and migration smoke check in the [implementation plan](IMPLEMENTATION_PLAN.md).
+
+## Phase 7 and 8 deployment boundaries
+
+Private rehearsal can enable custom synthetic ingestion. The upload requires explicit confirmation and persists `ResumeDocument.localSynthetic`. The document worker runs the existing parser. Qualification extraction, evidence matching and interview templates run on the application server. Local matches with excerpts stay open for verification. The candidate contact record is omitted and sanitized text follows the candidate lifecycle. Unregistered files never enter live resume-based provider calls.
+
+The agent planner receives the recruiter instruction and scoped counts. Its tools validate ownership, approval revision and candidate scope. Calls advance one step per request and persist the result before the browser starts the next step. Browser requests are bounded and can resume from server state.
+
+Vercel uses the existing Node routes and a 4 MiB application upload limit. Runtime Prisma uses `DATABASE_URL` and migrations can use `DIRECT_DATABASE_URL`. See the [hosted release instructions](../README.md#prepare-a-vercel-and-neon-release). [Vercel Functions limits](https://vercel.com/docs/functions/limitations) · [Neon Prisma guide](https://neon.com/docs/guides/prisma)

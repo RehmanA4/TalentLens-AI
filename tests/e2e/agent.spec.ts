@@ -22,8 +22,18 @@ test("approves and executes a real agent plan, then opens its LinkedIn artifact"
     } });
     await page.getByRole("link", { name: "Open Agent Command Center", exact: true }).click();
     await expect(page.getByRole("combobox", { name: "Hiring campaign" })).toHaveValue(id);
+    const plan = page.getByRole("button", { name: "Generate plan", exact: true });
+    await expect(plan).toBeDisabled();
     await page.getByRole("button", { name: "Generate a LinkedIn job advertisement and recommend recruitment platforms.", exact: true }).click();
-    await page.getByRole("button", { name: "Generate plan", exact: true }).click();
+    await expect(plan).toBeEnabled();
+    await page.route("**/api/v1/agent-runs", route => route.fulfill({
+      status: 503, json: { error: { code: "PROVIDER_UNAVAILABLE", message: "Provider temporarily unavailable." } },
+    }), { times: 1 });
+    await plan.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Provider temporarily unavailable." })).toBeVisible();
+    await expect(page.getByText("Updating agent run…", { exact: true })).toHaveCount(0);
+    await expect(plan).toBeEnabled();
+    await plan.click();
     const approve = page.getByRole("button", { name: "Approve and execute" });
     await expect(approve).toBeVisible();
     expect(await db().jobPosting.count({ where: { campaignId: id } })).toBe(0);
@@ -31,7 +41,8 @@ test("approves and executes a real agent plan, then opens its LinkedIn artifact"
     await expect(page.getByText(/2 of 2 tools completed/)).toBeVisible();
     await expect(page.getByText("LinkedIn draft saved")).toBeVisible();
     await expect(page.getByText("Curated publishing recommendations")).toBeVisible();
-    if (info.project.name === "desktop") await page.screenshot({ path: "screenshots/phase-5b-agent-desktop.png", fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.screenshot({ path: `test-results/phase-8-agent-${info.project.name}.png`, fullPage: true });
     await page.getByRole("link", { name: "Open job advertisement" }).click();
     await expect(page.getByRole("combobox", { name: "Posting variant" })).toHaveValue("LINKEDIN");
     await expect(page.getByRole("textbox", { name: "Advertisement content" })).toHaveValue(/Build TypeScript APIs/);

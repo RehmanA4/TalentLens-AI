@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/shared/presentation";
 import { requireWorkspace } from "@/lib/auth/session";
 import { sampleResumes } from "@/features/resumes/demo";
-import { resumeLimits } from "@/features/resumes/files";
+import { customSyntheticAllowed, resumeLimits } from "@/features/resumes/files";
 import { campaignChoices, listResumes } from "@/features/resumes/read-model";
 import { UploadWorkspace } from "@/features/resumes/upload-workspace";
 
@@ -16,6 +16,6 @@ export default async function ResumePage({ searchParams }: { searchParams: Promi
   return <div className="page-stack profile-workspace">
     <PageHeader title="Resume Upload" description="Add PDF and DOCX resumes to a campaign and review their extracted qualifications." />
     <UploadWorkspace key={selected?.id ?? "empty"} campaigns={campaigns} selected={selected} limits={resumeLimits()}
-      initial={initial} samples={sampleResumes.map(({ id, filename }) => ({ id, filename }))} canDelete={role === "OWNER"} />
+      initial={initial} allowCustomSynthetic={customSyntheticAllowed()} samples={sampleResumes.map(({ id, filename }) => ({ id, filename }))} canDelete={role === "OWNER"} />
   </div>;
 }

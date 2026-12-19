@@ -31,7 +31,7 @@ export function ProfileView({ candidate, evidence }: { candidate: Awaited<Return
     <Card className="content-card">
       <div className="section-heading"><div><h2>Documented profile</h2>
         <p>Qualifications and claims are documented in the resume. They have not been independently verified.</p></div>
-        {candidate.provenance && <Badge>{candidate.provenance.provider === "fixture" ? "Synthetic demo extraction" : "Live AI extraction"}</Badge>}</div>
+        {candidate.provenance && <Badge>{candidate.provenance.provider === "fixture" ? "Synthetic demo extraction" : candidate.provenance.provider === "local_synthetic" ? "Local synthetic extraction" : "Live AI extraction"}</Badge>}</div>
       <p className="jd-notice">{candidate.profile?.summary ?? "No professional summary was documented by this extraction."}</p>
       {candidate.profile?.titles.length ? <p className="jd-notice"><strong>Documented titles</strong> · {candidate.profile.titles.join(", ")}</p> : null}
       {candidate.provenance && <p className="muted jd-notice">{candidate.provenance.version}{candidate.provenance.model ? ` · ${candidate.provenance.model}` : ""}</p>}

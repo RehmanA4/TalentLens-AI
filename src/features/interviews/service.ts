@@ -32,7 +32,7 @@ async function candidateSources(tx: Prisma.TransactionClient, workspaceId: strin
   const extraction = await tx.qualificationRun.findFirst({
     where: { ...where, purpose: "EXTRACTION" }, orderBy: [...latest],
     select: { id: true, documentId: true, qualifications: { orderBy: { id: "asc" }, take: 30,
-      select: { sourceQuote: true, sourcePage: true, sourceParagraph: true } }, document: { select: { checksum: true } } },
+      select: { sourceQuote: true, sourcePage: true, sourceParagraph: true } }, document: { select: { checksum: true, localSynthetic: true } } },
   });
   const evidence = base.set && extraction ? await tx.qualificationRun.findFirst({
     where: { ...where, purpose: matchPurpose, documentId: extraction.documentId, setId: base.set.id }, orderBy: [...latest],
@@ -65,7 +65,7 @@ export async function listInterviewKits(workspaceId: string, candidateId: string
       if (linked) records.push(linked);
     }
     return { alias: source.alias, campaignId: source.campaignId,
-      ready: Boolean(source.set?.requirements.length && source.extraction && approvedSample(source.extraction.document.checksum)),
+      ready: Boolean(source.set?.requirements.length && source.extraction && (source.extraction.document.localSynthetic || approvedSample(source.extraction.document.checksum))),
       kits: records.map(record => view(record, source)) };
   }, { isolationLevel: "RepeatableRead" });
 }
@@ -86,7 +86,7 @@ export async function generateInterviewKit(scope: RecruiterScope, candidateId: s
   if (!set?.requirements.length || !extraction) {
     throw new CampaignError("INTERVIEW_SOURCE_REQUIRED", 409, "Approve the current job requirements and process the candidate’s resume first.");
   }
-  if (!approvedSample(extraction.document.checksum)) {
+  if (!extraction.document.localSynthetic && !approvedSample(extraction.document.checksum)) {
     throw new CampaignError("SYNTHETIC_ONLY", 422, "Interview generation currently uses the bundled synthetic resumes.");
   }
   const requirements = set.requirements.map(item => ({
@@ -109,13 +109,14 @@ export async function generateInterviewKit(scope: RecruiterScope, candidateId: s
     return true;
   }).slice(0, 24).map((item, index) => ({ ...item, id: index + 1 }));
   const context: KitContext = { requirements, sources, statuses: Object.fromEntries((evidence?.evidence ?? []).map(row => [row.requirementId, row.status])) };
-  const provider = providerConfiguration();
+  const provider = extraction.document.localSynthetic ? null : providerConfiguration();
+  const origin = provider?.kind ?? "local_synthetic";
   if (!(await allowAttempt("interview-generation", workspaceId, 10 * 60_000, 12)) ||
-      (provider.kind !== "fixture" && !(await allowAttempt("interview-live", "global", 60 * 60_000, 60)))) {
+      (provider && provider.kind !== "fixture" && !(await allowAttempt("interview-live", "global", 60 * 60_000, 60)))) {
     throw new CampaignError("RATE_LIMIT", 429, "Interview generation limit reached. Try again shortly.");
   }
   const requirementIndex = new Map(requirements.map((item, index) => [item.id, index + 1]));
-  const generated = await requestGrounded(provider, {
+  const generated = provider ? await requestGrounded(provider, {
     system: interviewPrompt, schema: planSchema, fixture: () => fixturePlan(config, context),
     user: JSON.stringify({
       focus: config.focus, duration: config.duration,
@@ -124,7 +125,8 @@ export async function generateInterviewKit(scope: RecruiterScope, candidateId: s
       })),
       sources: sources.map(({ id, requirementId, quote }) => ({ id, quote, requirement: requirementId ? requirementIndex.get(requirementId) : null })),
     }),
-  }, result => groundKit(result, config, context, randomUUID), signal);
+  }, result => groundKit(result, config, context, randomUUID), signal)
+    : groundKit(planSchema.parse(fixturePlan(config, context)), config, context, randomUUID);
   return db().$transaction(async tx => {
     const source = await candidateSources(tx, workspaceId, candidateId, true);
     if (source.set?.id !== set.id || source.extraction?.id !== extraction.id || source.evidence?.id !== evidence?.id) {
@@ -132,10 +134,10 @@ export async function generateInterviewKit(scope: RecruiterScope, candidateId: s
     }
     const record = await tx.interviewKit.create({ data: {
       workspaceId, campaignId, candidateId, documentId: extraction.documentId, setId: set.id, extractionRunId: extraction.id,
-      evidenceRunId: evidence?.id, provider: provider.kind, model: provider.model, generated,
+      evidenceRunId: evidence?.id, provider: origin, model: provider?.model, generated,
     } });
     await tx.auditEvent.create({ data: { workspaceId, actorId, entityId: record.id, entityType: "InterviewKit",
-      action: "INTERVIEW_KIT_GENERATED", metadata: { candidateId, provider: provider.kind } } });
+      action: "INTERVIEW_KIT_GENERATED", metadata: { candidateId, provider: origin } } });
     return view(record, source);
   });
 }

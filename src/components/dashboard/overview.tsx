@@ -18,10 +18,11 @@ const steps = [
   "Upload resumes", "Review candidate evidence", "Prepare interviews and job postings",
 ];
 
-export function Overview({ name, counts, campaigns, activity, approved }: {
-  name: string; counts: [number, number, number, number]; campaigns: Campaign[]; activity: ActivityItem[]; approved: boolean;
+export function Overview({ name, counts, campaigns, activity, approved, milestones }: {
+  name: string; counts: [number, number, number, number]; campaigns: Campaign[]; activity: ActivityItem[]; approved: boolean; milestones?: boolean[];
 }) {
-  const completed = approved ? 3 : counts[0] ? 2 : 0;
+  const done = milestones ?? [counts[0] > 0, false, approved, counts[1] > 0, false, false];
+  const completed = done.filter(Boolean).length;
   return <div className="page-stack">
     <PageHeader title={`Welcome, ${name.trim().split(/\s+/)[0]}`} description="Track campaigns, candidate reviews, and recruitment activity."
       action={<div className="jd-actions"><Button asChild variant="outline"><Link href="/agent">Open Agent Command Center</Link></Button>
@@ -54,7 +55,7 @@ export function Overview({ name, counts, campaigns, activity, approved }: {
         <div className="progress-label"><span>Workspace setup</span><span>{completed} of {steps.length}</span></div>
         <progress value={completed} max={steps.length} aria-label="Workspace setup progress" />
         <ol className="onboarding-steps">{steps.map((step, index) => <li key={step}>
-          <span className={index < completed ? "step-done" : ""} aria-hidden>{index < completed ? <Check size={15} /> : index + 1}</span>{step}
+          <span className={done[index] ? "step-done" : ""} aria-hidden>{done[index] ? <Check size={15} /> : index + 1}</span>{step}
         </li>)}</ol>
         <div className="onboarding-footer"><Link className="text-link section-link" href={counts[0] ? "/campaigns" : "/campaigns/new"}>
           {counts[0] ? "Open hiring campaigns" : "Start with a campaign"}<ArrowRight size={16} aria-hidden />

@@ -21,7 +21,7 @@ export async function POST(request: Request, { params }: Context) {
     const { workspace, user } = await apiSession(true);
     const id = campaignIdOf((await params).campaignId);
     const input = await uploadInput(request, workspace.id);
-    const result = await acceptResume(workspace.id, user.id, id, input.batchId, input.name, input.media, input.bytes);
+    const result = await acceptResume(workspace.id, user.id, id, input.batchId, input.name, input.media, input.bytes, undefined, input.localConsent);
     return json({ duplicate: result.duplicate, document: await getResume(workspace.id, result.id, workspace.blindMode) }, result.duplicate ? 200 : 201);
   } catch (error) { return errorResponse(error); }
 }

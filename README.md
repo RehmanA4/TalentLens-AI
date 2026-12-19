@@ -50,7 +50,7 @@ Start with `npm.cmd run local -- demo 3000` and choose **Open a synthetic demo w
 
 Create a campaign and select **Use synthetic sample description**. In the campaign, select **Analyse synthetic sample**. The labelled result includes source excerpts, role context, and clarification questions. Edit, add, or remove requirements, mark each remaining item reviewed, then confirm **Approve reviewed requirements**. A subsequent job description edit preserves the prior approved set and requires a current approval before the campaign is ready for resumes.
 
-Open **Resume Upload** from the approved campaign and select **Load sample resumes** followed by **Upload and process**. The eight original synthetic documents exercise actual PDF and DOCX parsing and labelled fixture qualification extraction. Open a candidate profile to inspect resume excerpts, follow source references, or reveal synthetic contact details. The fixture extracts qualifications only for the supplied documents. Private rehearsal can parse other PDFs or DOCX documents for source inspection, but this release sends only the registered synthetic resumes for AI qualification extraction.
+Open **Resume Upload** from the approved campaign and select **Load sample resumes** followed by **Upload and process**. The eight original synthetic documents exercise actual PDF and DOCX parsing and labelled fixture qualification extraction. Open a candidate profile to inspect resume excerpts, follow source references, or reveal synthetic contact details. Live resume-based features accept only exact matches from the supplied library. For your own fully fictional files, set `ALLOW_CUSTOM_SYNTHETIC_RESUMES=true` in private rehearsal, restart, and check the confirmation in Resume Upload. TalentLens extracts excerpts under common headings such as Skills, Experience, Projects, Education, and Certifications, surfaces potential evidence for verification, and prepares a rule-based interview kit. These results are labelled **Local synthetic**. Resume text stays within the application and workspace database. Use fully synthetic data.
 
 ### Resume limits and hosting
 
@@ -103,7 +103,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Integration and browser checks use the configured development database, create scoped synthetic accounts, and clean up those accounts and workspaces. Playwright runs the application on port 3100 and writes screenshots under `screenshots/`.
+Integration and browser checks use the configured development database, create scoped synthetic accounts, and clean up those accounts and workspaces. Playwright runs the application on port 3100. Screenshots are written under `screenshots/` and `test-results/`.
 
 On a Linux host, use `npm` in place of `npm.cmd`. Set the same server settings from [.env.example](.env.example) in the host secret store, use an HTTPS `APP_ORIGIN`, and set a TLS-enabled hosted `DATABASE_URL`. Generate Prisma Client, apply the migration using the deployment job, build the app, and start it with `npm start`. Docker Desktop is needed only if you choose it for local PostgreSQL. See the [progress log](docs/PROGRESS.md) for exact installed versions and verification results.
 
@@ -111,4 +111,13 @@ On a Linux host, use `npm` in place of `npm.cmd`. Set the same server settings f
 
 Create a campaign → approve job requirements → upload synthetic PDF and DOCX resumes → run qualification analysis → inspect excerpts → compare candidates → manually shortlist → generate interview questions → generate a platform-specific posting.
 
-This is the target demo across multiple phases. The planned product labels generated results as **Live AI** or **Demo fixture** and uses a curated synthetic document library for public uploads.
+The public workflow uses the bundled samples and labels fixture results. The Agent Command Center requires recruiter approval before running tools and links to saved artifacts. Private live rehearsals display the planner provider and model.
+
+## Prepare a Vercel and Neon release
+
+1. Use a dedicated Neon database branch per Vercel environment. Select Node.js 24.x and enable Fluid compute. Keep the database and app regions close. Configure preview and production origins separately. [Vercel Function duration](https://vercel.com/docs/functions/configuring-functions/duration)
+2. Set `DATABASE_URL` to the TLS-enabled pooled Neon URL, `AUTH_SECRET` to a new secret of at least 32 characters, and `APP_ORIGIN` to the exact HTTPS origin without a trailing slash. For public submission, set `APP_DATA_MODE=synthetic_demo` and `AI_PROVIDER=fixture`, leave both AI keys unset, and keep `ALLOW_CUSTOM_SYNTHETIC_RESUMES=false`. For a private rehearsal, use `APP_DATA_MODE=synthetic_rehearsal` and the chosen provider settings above. [Neon Prisma guide](https://neon.com/docs/guides/prisma)
+3. In a release shell for that database, set `DIRECT_DATABASE_URL` to the Neon direct TLS URL. Run `npm ci`, `npm run db:validate`, `npm run db:migrate`, and `npx prisma migrate status`. Prisma CLI uses the direct URL when set and otherwise uses `DATABASE_URL`. The application uses `DATABASE_URL` only. `npm run build` generates the client and leaves migrations to the release job.
+4. After an authorized deployment, check `GET /api/health` for HTTP 200 and database connectivity. Open an anonymous demo in a fresh browser, upload bundled resumes, and approve and execute a multi-step agent plan. The Vercel app cap is 4 MiB per file within the default 4.5 MB platform body limit. Parsing and qualification calls run separately. Agent execution advances one persisted step per request with a 130-second tool deadline and a 150-second route limit. [Vercel Functions limits](https://vercel.com/docs/functions/limitations)
+
+Hosted Neon connectivity and Vercel execution are pending verification against an actual target.

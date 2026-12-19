@@ -317,6 +317,7 @@ model ResumeDocument {
   processing      ProcessingStatus @default(QUEUED)
   processingError String?
   batchId         String?          @db.Uuid
+  localSynthetic  Boolean          @default(false)
   sensitiveFound  Boolean          @default(false)
   parserVersion   String?
   leaseId         String?          @db.Uuid

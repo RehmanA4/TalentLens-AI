@@ -8,12 +8,14 @@ import { providerConfiguration } from "@/lib/ai/provider";
 import { requestGrounded } from "@/lib/ai/grounded-request";
 import { allowAttempt } from "@/lib/auth/store";
 import { CampaignError, lockCampaign } from "@/features/campaigns/data";
-import { resumeLimits, validateFile } from "./files";
+import { customSyntheticAllowed, resumeLimits, validateFile } from "./files";
 import { parseResume, parserVersion, ResumeFailure } from "./parser";
 import { preprocess } from "./privacy";
 import { approvedSample, syntheticExtraction } from "./demo";
 import { resumePrompt } from "./prompt";
 import { groundQualifications, qualificationSchema } from "./qualification-schema";
+
+import { localQualifications } from "./local-synthetic";
 
 const extractionVersion = "qualification-v2";
 const running = ["EXTRACTING_TEXT", "EXTRACTING_QUALIFICATIONS"] as const;
@@ -60,11 +62,13 @@ async function fail(workspaceId: string, actorId: string, id: string, leaseId: s
 }
 
 export async function acceptResume(workspaceId: string, actorId: string, campaignId: string, batchId: string,
-  name: string, media: string, bytes: Buffer, retryId?: string,
+  name: string, media: string, bytes: Buffer, retryId?: string, localConsent = false,
 ) {
   const limits = resumeLimits();
   const validated = validateFile(name, media, bytes, limits.fileBytes);
-  if (readEnv().APP_DATA_MODE === "synthetic_demo" && !approvedSample(validated.checksum)) {
+  const sample = approvedSample(validated.checksum);
+  const allowLocal = customSyntheticAllowed();
+  if (readEnv().APP_DATA_MODE === "synthetic_demo" && !sample) {
     throw new CampaignError("SYNTHETIC_ONLY", 422, "This public workspace accepts the supplied synthetic sample resumes only.");
   }
   const lease = randomUUID();
@@ -75,6 +79,8 @@ export async function acceptResume(workspaceId: string, actorId: string, campaig
       where: { workspaceId, campaignId, checksum: validated.checksum },
     });
     if (retryId && existing?.id !== retryId) throw new CampaignError("RETRY_FILE_MISMATCH", 422, "Select the same original file for this retry.");
+    const localSynthetic = !sample && allowLocal && (existing?.localSynthetic ?? localConsent);
+    if (!sample && !localSynthetic) throw new CampaignError("SYNTHETIC_ONLY", 422, "Load a bundled sample or enable private synthetic uploads and confirm the file contains fully synthetic data.");
     if (existing && !retryId) return { id: existing.id, duplicate: true };
     if (existing && (existing.parserVersion || existing.parseAttempts >= 3 || noParseRetry.has(existing.processingError ?? "") ||
       (existing.leaseUntil && existing.leaseUntil > new Date()))) {
@@ -97,7 +103,7 @@ export async function acceptResume(workspaceId: string, actorId: string, campaig
     const candidate = await tx.candidate.create({ data: { workspaceId, campaignId, alias } });
     const doc = await tx.resumeDocument.create({ data: {
       ...state, workspaceId, campaignId, batchId, candidateId: candidate.id, originalName: validated.filename,
-      mimeType: validated.media, fileSize: bytes.length, checksum: validated.checksum, parseAttempts: 1,
+      mimeType: validated.media, fileSize: bytes.length, checksum: validated.checksum, localSynthetic, parseAttempts: 1,
     } });
     await tx.auditEvent.create({ data: { workspaceId, actorId, entityType: "ResumeDocument", entityId: doc.id, action: "RESUME_UPLOADED" } });
     return { id: doc.id, duplicate: false };
@@ -108,7 +114,7 @@ export async function acceptResume(workspaceId: string, actorId: string, campaig
     if (!parsed.segments.length) throw new ResumeFailure("EMPTY_DOCUMENT");
     await db().$transaction(async (tx) => {
       const document = await tx.resumeDocument.findFirst({
-        where: { id: reservation.id, workspaceId, leaseId: lease }, select: { candidateId: true },
+        where: { id: reservation.id, workspaceId, leaseId: lease }, select: { candidateId: true, localSynthetic: true },
       });
       if (!document) throw new ResumeFailure("INTERRUPTED");
       const changed = await tx.resumeDocument.updateMany({
@@ -117,7 +123,7 @@ export async function acceptResume(workspaceId: string, actorId: string, campaig
       });
       if (!changed.count) throw new ResumeFailure("INTERRUPTED");
       await tx.resumeSegment.createMany({ data: parsed.segments.map((part) => ({ ...part, documentId: reservation.id })) });
-      if (parsed.name || parsed.email) await tx.candidateContact.upsert({
+      if (!document.localSynthetic && (parsed.name || parsed.email)) await tx.candidateContact.upsert({
         where: { candidateId: document.candidateId },
         create: { candidateId: document.candidateId, name: parsed.name, email: parsed.email },
         update: { name: parsed.name, email: parsed.email },
@@ -157,17 +163,20 @@ export async function processResume(workspaceId: string, actorId: string, id: st
   });
   if (!reservation) return;
   try {
-    const provider = providerConfiguration();
     const { checksum } = scoped;
-    if (!approvedSample(checksum)) throw new ResumeFailure(provider.kind === "fixture" ? "FIXTURE_UNAVAILABLE" : "LIVE_SYNTHETIC_ONLY");
-    if (provider.kind !== "fixture" && !(await allowAttempt("resume-live", "global", 60 * 60_000, 60))) {
+    const local = reservation.document.localSynthetic;
+    if (!local && !approvedSample(checksum)) throw new ResumeFailure("LIVE_SYNTHETIC_ONLY");
+    const provider = local ? null : providerConfiguration();
+    const origin = provider?.kind ?? "local_synthetic";
+    if (provider && provider.kind !== "fixture" && !(await allowAttempt("resume-live", "global", 60 * 60_000, 60))) {
       throw new CampaignError("RATE_LIMIT", 429, "The live provider processing limit was reached.");
     }
     const sources = reservation.document.segments.map(({ ordinal, text, page, paragraph }) => ({ ordinal, text, page, paragraph }));
-    const { entries, profile } = await requestGrounded(provider, {
+    const { entries, profile } = provider ? await requestGrounded(provider, {
       system: resumePrompt, user: JSON.stringify({ blocks: sources }), schema: qualificationSchema,
       fixture: () => syntheticExtraction(checksum, sources),
-    }, (output) => groundQualifications(output, sources), cancellation);
+    }, (output) => groundQualifications(output, sources), cancellation)
+      : groundQualifications(qualificationSchema.parse(localQualifications(sources)), sources);
     if (!entries.length) throw new ResumeFailure("NO_QUALIFICATIONS");
     await db().$transaction(async (tx) => {
       const approval = await requireApproved(tx, workspaceId, scoped.campaignId);
@@ -179,11 +188,11 @@ export async function processResume(workspaceId: string, actorId: string, id: st
       if (!completed.count) throw new ResumeFailure("INTERRUPTED");
       await tx.qualificationRun.create({ data: {
         workspaceId, campaignId: scoped.campaignId, candidateId: reservation.document.candidateId,
-        documentId: id, setId: approval.id, status: "COMPLETED", purpose: "EXTRACTION", origin: provider.kind,
-        model: provider.model, completedAt: new Date(), extractionVersion, profile, qualifications: { create: entries },
+        documentId: id, setId: approval.id, status: "COMPLETED", purpose: "EXTRACTION", origin,
+        model: provider?.model, completedAt: new Date(), extractionVersion, profile, qualifications: { create: entries },
       } });
       await tx.auditEvent.create({ data: {
-        workspaceId, actorId, entityType: "ResumeDocument", entityId: id, action: "RESUME_PROCESSED", metadata: { provider: provider.kind },
+        workspaceId, actorId, entityType: "ResumeDocument", entityId: id, action: "RESUME_PROCESSED", metadata: { provider: origin },
       } });
     });
   } catch (error) {

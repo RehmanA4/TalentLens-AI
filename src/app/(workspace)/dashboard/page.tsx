@@ -8,14 +8,18 @@ export const metadata = { title: "Dashboard" };
 export default async function Dashboard() {
   const { user, workspace } = await requireWorkspace();
   const workspaceId = workspace.id;
-  const [campaigns, campaignCount, uploaded, reviewed, shortlisted, logs, approved] = await Promise.all([
+  const [campaigns, campaignCount, uploaded, reviewed, shortlisted, logs, approved, described, evidence, interviews, postings] = await Promise.all([
     campaignList(workspaceId, 4),
     db().hiringCampaign.count({ where: { workspaceId } }),
     db().resumeDocument.count({ where: { workspaceId } }),
     db().candidate.count({ where: { workspaceId, review: "REVIEWED" } }),
     db().candidate.count({ where: { workspaceId, stage: "SHORTLISTED" } }),
     db().auditEvent.findMany({ where: { workspaceId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 5 }),
-    db().requirementSet.count({ where: { workspaceId, approvedAt: { not: null } } }),
+    db().hiringCampaign.count({ where: { workspaceId, status: "ACTIVE" } }),
+    db().hiringCampaign.count({ where: { workspaceId, jobDescription: { not: "" } } }),
+    db().qualificationRun.count({ where: { workspaceId, purpose: "REQUIREMENT_MATCH", status: "COMPLETED" } }),
+    db().interviewKit.count({ where: { workspaceId } }),
+    db().jobPosting.count({ where: { campaign: { workspaceId } } }),
   ]);
   const labels = {
     CAMPAIGN_CREATED: "Campaign created", CAMPAIGN_UPDATED: "Campaign updated", CAMPAIGN_ARCHIVED: "Campaign archived",
@@ -34,5 +38,5 @@ export default async function Dashboard() {
     id: log.id, action: labels[log.action], date: date.format(log.createdAt),
     title: typeof log.metadata === "object" && log.metadata !== null && "title" in log.metadata && typeof log.metadata.title === "string" ? log.metadata.title : "Workspace update",
   }));
-  return <Overview name={user.name} counts={[campaignCount, uploaded, reviewed, shortlisted]} campaigns={campaigns} activity={activity} approved={approved > 0} />;
+  return <Overview name={user.name} counts={[campaignCount, uploaded, reviewed, shortlisted]} campaigns={campaigns} activity={activity} approved={approved > 0} milestones={[campaignCount > 0, described > 0, approved > 0, uploaded > 0, evidence > 0, interviews > 0 && postings > 0]} />;
 }

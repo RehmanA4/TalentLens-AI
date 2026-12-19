@@ -27,6 +27,7 @@ const schema = z.object({
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(60_000),
   AI_MAX_RETRIES: z.coerce.number().int().min(0).max(2).default(2),
   AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(256).max(16_384).default(4096),
+  ALLOW_CUSTOM_SYNTHETIC_RESUMES: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   RESUME_MAX_FILES: z.coerce.number().int().min(1).max(20).default(20),
   RESUME_MAX_FILE_MIB: z.coerce.number().int().min(1).max(10).default(10),
   RESUME_MAX_BATCH_MIB: z.coerce.number().int().min(1).max(100).default(100),

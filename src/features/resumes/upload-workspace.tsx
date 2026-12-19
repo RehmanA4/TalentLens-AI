@@ -16,9 +16,9 @@ type Choice = { id: string; title: string; ready: boolean };
 type Uploaded = ResumeRow & { alias: string };
 type Selected = { id: string; file: File; state: "selected" | "working" | "uploaded" | "duplicate" | "failed"; message?: string };
 
-export function UploadWorkspace({ campaigns, selected, limits, initial, samples, canDelete }: {
+export function UploadWorkspace({ campaigns, selected, limits, initial, samples, canDelete, allowCustomSynthetic }: {
   campaigns: Choice[]; selected: Choice | null; limits: ResumeLimits; initial: Uploaded[];
-  samples: { id: string; filename: string }[]; canDelete: boolean;
+  samples: { id: string; filename: string }[]; canDelete: boolean; allowCustomSynthetic: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -30,6 +30,7 @@ export function UploadWorkspace({ campaigns, selected, limits, initial, samples,
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [localConsent, setLocalConsent] = useState(false);
   const [loadingSamples, setLoadingSamples] = useState(false);
   const campaignId = selected?.id;
   const path = campaignId ? `/api/v1/campaigns/${campaignId}/resumes` : null;
@@ -102,7 +103,7 @@ export function UploadWorkspace({ campaigns, selected, limits, initial, samples,
         const entry = pending[cursor++];
         mark(entry.id, "working", "Uploading and validating");
         try {
-          const result = await waitForSlot(() => callApi<{ duplicate: boolean; document: ResumeRow }>(path!, fileRequest(entry.file, batch)));
+          const result = await waitForSlot(() => callApi<{ duplicate: boolean; document: ResumeRow }>(path!, fileRequest(entry.file, batch, localConsent)));
           if (result.duplicate) { mark(entry.id, "duplicate", "Already uploaded to this campaign"); continue; }
           let document = result.document;
           if (document.status === "QUEUED" && !stop.current) {
@@ -152,6 +153,8 @@ export function UploadWorkspace({ campaigns, selected, limits, initial, samples,
           <Button type="button" variant="outline" disabled={busy || loadingSamples} onClick={() => void loadSamples()}>{loadingSamples ? "Loading samples…" : "Load sample resumes"}</Button>
         </div>
       </div>
+      {allowCustomSynthetic && <label className="jd-notice block"><input type="checkbox" checked={localConsent} disabled={busy}
+        onChange={(event) => setLocalConsent(event.target.checked)} />{" "}I confirm my own test files are fully synthetic. TalentLens processes them without sending their contents to an external AI provider.</label>}
       {error && <p className="form-error jd-notice" role="alert">{error}</p>}
       {queue.length > 0 && <ul className="resume-queue">{queue.map((item) => <li key={item.id}><FileText size={16} aria-hidden />
         <div><strong>{item.file.name}</strong><p className="muted">{item.message ?? `${Math.ceil(item.file.size / 1024)} KiB · Selected`}</p></div>

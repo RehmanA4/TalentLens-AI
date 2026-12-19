@@ -53,7 +53,7 @@ export function EvidenceProfile({ initial, inspect }: {
       <div className="jd-tags evidence-spaced">
         <Badge>{initial.stage.toLowerCase().replaceAll("_", " ")}</Badge>
         <Badge>{initial.reviewedCurrent ? "Review completed" : initial.review === "REVIEWED" ? "Previously reviewed" : "Review pending"}</Badge>
-        {analysis && <Badge>{analysis.provider === "fixture" ? "Synthetic demo evidence" : "Live AI evidence"}</Badge>}
+        {analysis && <Badge>{analysis.provider === "fixture" ? "Synthetic demo evidence" : analysis.provider === "local_synthetic" ? "Local synthetic evidence" : "Live AI evidence"}</Badge>}
       </div>
       {analysis && <p className="muted evidence-spaced">Requirement set {analysis.revision}{analysis.model ? ` · ${analysis.model}` : ""}</p>}
       {status === "STALE" && <p className="jd-warning">These results are historical. Analyse again after approving the current requirements.</p>}

@@ -5,9 +5,13 @@ import { readEnv } from "@/lib/env";
 export const mime = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } as const;
 export type FileKind = keyof typeof mime;
 
+export function customSyntheticAllowed(env = readEnv()) {
+  return env.APP_DATA_MODE === "synthetic_rehearsal" && env.ALLOW_CUSTOM_SYNTHETIC_RESUMES;
+}
+
 export function resumeLimits(env = readEnv()) {
   return {
-    files: env.RESUME_MAX_FILES, fileBytes: env.RESUME_MAX_FILE_MIB * 1024 ** 2,
+    files: env.RESUME_MAX_FILES, fileBytes: Math.min(env.RESUME_MAX_FILE_MIB, process.env.VERCEL === "1" ? 4 : 10) * 1024 ** 2,
     batchBytes: env.RESUME_MAX_BATCH_MIB * 1024 ** 2, concurrent: env.RESUME_MAX_CONCURRENT, textChars: env.RESUME_MAX_TEXT_CHARS,
   };
 }

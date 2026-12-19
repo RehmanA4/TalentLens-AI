@@ -69,6 +69,19 @@ function terms(text: string) {
     .filter((word) => word.length >= 3 && !common.has(word)));
 }
 
+export function localEvidence(requirements: Requirement[], catalog: Citation[]): EvidenceOutput {
+  return { results: requirements.map((requirement) => {
+    const focus = terms((requirement.title ?? "") + " " + requirement.description);
+    const citation = catalog.find((entry) => entry.qualificationIds.length > 0 &&
+      [...terms(entry.quote)].filter(term => focus.has(term)).length >= Math.min(2, focus.size || 1));
+    return {
+      requirementId: requirement.id,
+      status: citation || requirement.clarification ? "REQUIRES_VERIFICATION" : "NOT_DOCUMENTED",
+      citationIds: citation ? [citation.id] : [],
+    };
+  }) };
+}
+
 const explanations = {
   SUPPORTED: "The cited resume passage documents evidence addressing this requirement.",
   PARTIALLY_SUPPORTED: "The cited passage addresses part of this requirement. Confirm the remaining scope with the candidate.",

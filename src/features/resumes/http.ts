@@ -25,5 +25,5 @@ export async function uploadInput(request: Request, workspaceId: string) {
   try { name = decodeURIComponent(encoded); }
   catch { throw new CampaignError("INVALID_FILENAME", 422, "The file name could not be decoded."); }
   const media = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "application/octet-stream";
-  return { batchId: batchId!, name, media, bytes: await readFileBody(request, resumeLimits().fileBytes) };
+  return { batchId: batchId!, name, media, localConsent: request.headers.get("x-resume-synthetic") === "1", bytes: await readFileBody(request, resumeLimits().fileBytes) };
 }

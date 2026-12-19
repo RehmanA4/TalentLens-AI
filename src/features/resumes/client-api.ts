@@ -50,9 +50,10 @@ export async function callApi<T>(url: string, init?: RequestInit): Promise<T> {
   return body.data as T;
 }
 
-export function fileRequest(file: File, batch: string): RequestInit {
+export function fileRequest(file: File, batch: string, localConsent = false): RequestInit {
   return { method: "POST", body: file, headers: {
     "Content-Type": file.type || "application/octet-stream",
+    ...(localConsent ? { "X-Resume-Synthetic": "1" } : {}),
     "X-Resume-Batch": batch, "X-Resume-Filename": encodeURIComponent(file.name),
   } };
 }

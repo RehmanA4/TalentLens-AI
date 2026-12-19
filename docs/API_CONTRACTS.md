@@ -208,3 +208,7 @@ Questions are ordered entries with question text, requirement ID, and a short jo
 | `500` | `INTERNAL_ERROR`. Return only the safe message and request ID. |
 
 Asynchronous failures appear in the scoped job or batch representation using codes such as `SCAN_REQUIRES_TEXT`, `MALFORMED_DOCUMENT`, `SOURCE_TOO_LONG`, `PAYLOAD_EXPIRED`, `PROVIDER_TIMEOUT`, and `AI_OUTPUT_INVALID`. Provider error details and parsed input stay out of responses. See [Security](SECURITY.md) for quotas and data handling.
+
+## Private synthetic uploads
+
+The binary campaign resume upload accepts `X-Resume-Synthetic: 1` to confirm a newly created file is fully fictional. The server requires private rehearsal and `ALLOW_CUSTOM_SYNTHETIC_RESUMES=true`. Public demo always requires a bundled checksum. Retries use the original checksum and retain the stored local-only classification. Local qualification, evidence and interview records use origin `local_synthetic`. The application cap on Vercel is 4 MiB per file.
