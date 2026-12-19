@@ -21,13 +21,15 @@ const controls = [
   { key: "organization", label: "Company context", options: { UNSPECIFIED: "Unspecified", STARTUP: "Startup", ESTABLISHED: "Established company" } },
 ] as const;
 
-export function PostingStudio({ choices, campaign }: { choices: { id: string; title: string }[]; campaign: Campaign | null }) {
+export function PostingStudio({ choices, campaign, initialId, initialChannel }: {
+  choices: { id: string; title: string }[]; campaign: Campaign | null; initialId?: string; initialChannel?: Platform;
+}) {
   const router = useRouter();
   const [drafts, setDrafts] = useState(campaign?.drafts ?? []);
-  const [activeId, setActiveId] = useState(drafts[0]?.id ?? "");
+  const [activeId, setActiveId] = useState(drafts.find(item => item.id === initialId)?.id ?? drafts[0]?.id ?? "");
   const active = drafts.find(item => item.id === activeId);
   const [config, setConfig] = useState<Configuration>(active?.configuration ?? defaults);
-  const [channel, setChannel] = useState<Platform>("GENERAL_JOB_BOARD");
+  const [channel, setChannel] = useState<Platform>(initialChannel ?? "GENERAL_JOB_BOARD");
   const [buffers, setBuffers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<"generate" | "save" | null>(null);
   const [error, setError] = useState("");

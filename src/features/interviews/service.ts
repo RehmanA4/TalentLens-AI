@@ -56,10 +56,14 @@ function view(record: InterviewKit, source: CandidateSources) {
   };
 }
 
-export async function listInterviewKits(workspaceId: string, candidateId: string) {
+export async function listInterviewKits(workspaceId: string, candidateId: string, kitId?: string) {
   return db().$transaction(async tx => {
     const source = await candidateSources(tx, workspaceId, candidateId);
     const records = await tx.interviewKit.findMany({ where: { workspaceId, candidateId }, orderBy: [...latest], take: 20 });
+    if (kitId && !records.some(item => item.id === kitId)) {
+      const linked = await tx.interviewKit.findFirst({ where: { workspaceId, candidateId, id: kitId } });
+      if (linked) records.push(linked);
+    }
     return { alias: source.alias, campaignId: source.campaignId,
       ready: Boolean(source.set?.requirements.length && source.extraction && approvedSample(source.extraction.document.checksum)),
       kits: records.map(record => view(record, source)) };
@@ -74,10 +78,11 @@ export async function getInterviewKit(workspaceId: string, kitId: string) {
   }, { isolationLevel: "RepeatableRead" });
 }
 
-export async function generateInterviewKit(scope: RecruiterScope, candidateId: string, config: KitConfig, signal?: AbortSignal) {
+export async function generateInterviewKit(scope: RecruiterScope, candidateId: string, config: KitConfig, signal?: AbortSignal, expectedSetId?: string) {
   const { workspaceId, actorId } = scope;
   const snapshot = await db().$transaction(tx => candidateSources(tx, workspaceId, candidateId), { isolationLevel: "RepeatableRead" });
   const { set, extraction, evidence, campaignId } = snapshot;
+  if (expectedSetId && set?.id !== expectedSetId) throw new CampaignError("AGENT_SCOPE_CHANGED", 409, "The approved requirements changed. Create a new plan.");
   if (!set?.requirements.length || !extraction) {
     throw new CampaignError("INTERVIEW_SOURCE_REQUIRED", 409, "Approve the current job requirements and process the candidate’s resume first.");
   }

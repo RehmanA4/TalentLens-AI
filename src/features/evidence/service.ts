@@ -32,13 +32,14 @@ async function candidateScope(workspaceId: string, candidateId: string) {
   return candidate;
 }
 
-export async function analyseEvidence(workspaceId: string, actorId: string, candidateId: string, cancellation?: AbortSignal) {
+export async function analyseEvidence(workspaceId: string, actorId: string, candidateId: string, cancellation?: AbortSignal, expectedSetId?: string) {
   const { campaignId } = await candidateScope(workspaceId, candidateId);
   const env = readEnv();
   const provider = providerConfiguration(env);
   const reservation = await db().$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(90263, 4)`;
     const approved = await requireApproved(tx, workspaceId, campaignId);
+    if (expectedSetId && approved.id !== expectedSetId) throw new CampaignError("AGENT_SCOPE_CHANGED", 409, "The approved requirements changed. Create a new plan.");
     const latest = await tx.qualificationRun.findFirst({
       where: { candidateId, workspaceId, campaignId, setId: approved.id, purpose: matchPurpose }, orderBy: [...runOrder],
     });

@@ -1,5 +1,11 @@
 # Architecture
 
+## Phase 5B agent orchestration
+
+The planner sees the recruiter instruction, campaign approval availability and candidate counts. Zod accepts a sequence of at most six distinct allowlisted tools and an optional posting channel. The server binds the campaign, approved revision, and up to five candidate IDs. The provider receives no resume text or candidate identities at planning time.
+
+An approved `AgentRun` persists the plan, candidate scope, provenance, approval and step results. Each request claims the next unit with a version check and a bounded lease. Batch evidence gets one candidate per request. Completed evidence is reused. An expired in-flight claim stops the run with an uncertain-outcome warning. One recruiter-initiated recovery is available for recognized failures. The registry uses the existing scoped services, and supplies no stage, decision, ranking or publishing tools.
+
 ## Phase 5 interview intelligence
 
 Interview generation sends numbered approved requirements, assessment statuses and redacted citations to the shared AI provider. The strict response contains question intents and references. Server templates turn those references into open, job-related questions without new candidate claims. The kit stores the original output and recruiter edits separately. Foreign keys scope the kit to its source document and approved requirement set. Deleting source data removes dependent kits.

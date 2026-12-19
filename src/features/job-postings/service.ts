@@ -35,7 +35,7 @@ export function draftView(record: JobPosting, jdRevision: number, currentSetId: 
     variants: parsed.data?.variants ?? [{ platform: record.platform as Platform, generated: record.content, edited: null }],
   };
 }
-export async function studioCampaign(workspaceId: string, campaignId: string) {
+export async function studioCampaign(workspaceId: string, campaignId: string, postingId?: string) {
   const campaign = await ownCampaign(workspaceId, campaignId);
   if (!campaign) throw new CampaignError("NOT_FOUND", 404, "Campaign unavailable.");
   const approved = campaign.requirementSets[0];
@@ -43,14 +43,19 @@ export async function studioCampaign(workspaceId: string, campaignId: string) {
   const records = await db().jobPosting.findMany({
     where: { workspaceId, campaignId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 20,
   });
+  if (postingId && !records.some(item => item.id === postingId)) {
+    const linked = await db().jobPosting.findFirst({ where: { workspaceId, campaignId, id: postingId } });
+    if (linked) records.push(linked);
+  }
   return { id: campaign.id, title: campaign.title, company: campaign.company, department: campaign.department, location: campaign.location,
     employmentType: campaign.employmentType, jobDescription: campaign.jobDescription, ready, jdRevision: campaign.jdRevision,
     requirements: ready ? approved.requirements.map(({ id, description, priority }) => ({ id, description, priority })) : [],
     drafts: records.map(record => draftView(record, campaign.jdRevision, ready ? approved.id : null)),
   };
 }
-export async function generatePosting(workspaceId: string, actorId: string, campaignId: string, config: Configuration, signal?: AbortSignal) {
+export async function generatePosting(workspaceId: string, actorId: string, campaignId: string, config: Configuration, signal?: AbortSignal, expectedSetId?: string) {
   const { campaign, set } = await db().$transaction(tx => currentSnapshot(tx, workspaceId, campaignId));
+  if (expectedSetId && set.id !== expectedSetId) throw new CampaignError("AGENT_SCOPE_CHANGED", 409, "The approved requirements changed. Create a new plan.");
   if ([...Object.values(config), campaign.title, campaign.company, campaign.location, campaign.department,
     ...set.requirements.flatMap(({ title, description }) => [title ?? "", description])].some(unsafeText)) {
     throw new CampaignError("UNSAFE_POSTING", 422, "Remove irrelevant personal criteria or embedded instructions before drafting.");

@@ -1,5 +1,15 @@
 # API contracts
 
+## Phase 5B Command Center
+
+| Route | Contract |
+| --- | --- |
+| `POST /api/v1/agent-runs` | Takes `campaignId`, `instruction` and up to five `candidateIds`. Returns a validated plan in `AWAITING_APPROVAL`. |
+| `GET /api/v1/agent-runs/{runId}` | Returns scoped plan status, candidate aliases, tool timing, errors and artifact links. |
+| `PATCH /api/v1/agent-runs/{runId}` | Takes `version` and an action of `approve`, `cancel`, `advance` or `retry`. Approval precedes execution. A versioned advance claims one unit, and retry is allowed once for a recoverable failed step. |
+
+All routes require a session. Mutations check the request origin. Campaign revisions and candidate ownership are checked during execution. Repeated commands with an old version return the current state without starting another unit of work.
+
 ## Phase 5 interview and pipeline services
 
 | Route | Server service | Input and result |

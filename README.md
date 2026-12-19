@@ -1,5 +1,7 @@
 # TalentLens AI
 
+Open **Agent Command Center** from the dashboard or sidebar. Select a campaign, enter an instruction, and review the tools and candidate scope before approving. Each tool records a result, timing and any artifact links. You can resume an approved run from history after refreshing the page. Select one candidate explicitly for interview preparation or two to three for comparison. Evidence work is bounded to five candidates, and recruiters retain control of hiring and publishing decisions.
+
 TalentLens AI gives recruiters a place to define role requirements, review evidence from a batch of resumes, and prepare interviews and job postings. Recruiters approve the criteria and make every pipeline decision. Evidence cards show the relevant resume excerpts and their locations.
 
 After approving requirements and processing resumes, open the campaign’s evidence workspace. Analyse eligible candidates, filter the matrix, compare two or three profiles, and open citations for review. Confirm or reverse shortlist decisions on the candidate profile. The dashboard and pipeline reflect those decisions.

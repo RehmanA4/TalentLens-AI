@@ -24,7 +24,8 @@ export function Overview({ name, counts, campaigns, activity, approved }: {
   const completed = approved ? 3 : counts[0] ? 2 : 0;
   return <div className="page-stack">
     <PageHeader title={`Welcome, ${name.trim().split(/\s+/)[0]}`} description="Track campaigns, candidate reviews, and recruitment activity."
-      action={<Button asChild><Link href="/campaigns/new"><Plus size={18} aria-hidden /> Create campaign</Link></Button>} />
+      action={<div className="jd-actions"><Button asChild variant="outline"><Link href="/agent">Open Agent Command Center</Link></Button>
+        <Button asChild><Link href="/campaigns/new"><Plus size={18} aria-hidden /> Create campaign</Link></Button></div>} />
     <section aria-label="Workspace overview" className="metric-grid">
       {metrics.map(({ label, icon: Icon, tone }, index) => <Card className="metric-card" key={label}>
         <div className={`metric-icon ${tone}`}><Icon size={19} aria-hidden /></div>

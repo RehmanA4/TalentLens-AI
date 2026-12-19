@@ -14,13 +14,14 @@ type Kit = Awaited<ReturnType<typeof getInterviewKit>>;
 type Choices = { id: string; title: string }[];
 type Candidate = { id: string; alias: string; stage: string };
 
-export function InterviewStudio({ campaigns, campaignId, candidates, candidateId, view }: {
+export function InterviewStudio({ campaigns, campaignId, candidates, candidateId, view, initialKitId }: {
   campaigns: Choices; campaignId: string; candidates: Candidate[]; candidateId: string;
   view: Awaited<ReturnType<typeof listInterviewKits>> | null;
+  initialKitId?: string;
 }) {
   const router = useRouter();
   const [kits, setKits] = useState(view?.kits ?? []);
-  const [selected, setSelected] = useState(kits[0]?.id ?? "");
+  const [selected, setSelected] = useState(kits.find(kit => kit.id === initialKitId)?.id ?? kits[0]?.id ?? "");
   const active = kits.find(kit => kit.id === selected);
   const [focus, setFocus] = useState(active?.document.focus ?? defaultConfig.focus);
   const [duration, setDuration] = useState(String(active?.document.duration ?? defaultConfig.duration));

@@ -1,5 +1,15 @@
 # Progress log
 
+## Phase 5B — Agent Command Center
+
+The Command Center prepares a structured plan and waits for recruiter approval. It calls a typed allowlist of existing campaign, evidence, comparison, interview, pipeline and posting services. Progress and partial batch results are durable. A failed step pauses later tools. The view retains the latest 20 runs per campaign, and scoped artifact links open the saved draft or interview kit.
+
+Migration `20261219000800_agent_command_center` applied to the local PostgreSQL database without a reset. Prisma validation and client generation passed, and the live schema had no difference from Prisma. TypeScript, ESLint, the production build, three focused unit tests, one PostgreSQL integration test, and one desktop Playwright workflow passed.
+
+The deterministic browser workflow required approval, executed `generate_job_posting` and `recommend_platforms`, and opened the saved LinkedIn variant. The integration test verified workspace isolation, a failed step blocking later work, single artifact creation under duplicate requests, and one recovery. The production demo at `http://127.0.0.1:3110` returned HTTP 200 with PostgreSQL connected. The credential scan covered 189 repository paths and 31 browser assets. The completed synthetic run is captured in `screenshots/phase-5b-agent-desktop.png`.
+
+Live NVIDIA end-to-end verification is blocked at planning. The configured `nvidia/nemotron-3-ultra-550b-a55b` returned provider HTTP 400 with “DEGRADED function cannot be invoked.” The final application request returned HTTP 502 in 0.479 seconds. A separate private process using the listed `nvidia/nemotron-3.5-bolt-e4b` model returned HTTP 504 after 60.226 seconds without a plan. Both rehearsals used synthetic data. Neither reached approval or live tool execution, and no fixture result was substituted. The default provider configuration stayed in place.
+
 ## Phase 5 — Interview intelligence and hiring pipeline
 
 Interview Preparation generates grounded candidate kits with editable questions, reasoning, follow-ups, technical discussion guidance and evidence citations. Focus and duration are configurable. Regeneration preserves previous versions. The studio offers clipboard, Markdown and plain-text export, with provenance and stale revision labels.

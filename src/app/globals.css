@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+.agent-examples, .agent-candidates, .agent-timeline { display: grid; gap: 8px; }
+.agent-examples { margin-top: 8px; }
+.agent-examples .button { white-space: normal; justify-content: start; text-align: left; padding-block: 6px; }
+.agent-candidates { max-height: 180px; overflow: auto; margin-top: 8px; }
+.agent-result { display: grid; gap: 4px; border-top: 1px solid var(--border); padding-top: 9px; overflow-wrap: anywhere; }
+
 .interview-fields, .pipeline-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 13px; }
 .pipeline-cards { grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
 .pipeline-candidate summary, .jd-criterion summary { color: var(--primary); cursor: pointer; font-weight: 600; }
