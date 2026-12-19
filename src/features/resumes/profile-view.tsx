@@ -5,6 +5,7 @@ import { Badge, Card, Select } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { gapLabels, sectionLabels } from "./qualification-schema";
 import type { getCandidate } from "./read-model";
+import { EvidenceProfile, type CandidateEvidence } from "@/features/evidence/profile";
 
 const detailLabel: Record<string, string> = {
   organization: "Organization", startDate: "Start", endDate: "End", issuer: "Issuer",
@@ -12,7 +13,7 @@ const detailLabel: Record<string, string> = {
   technologies: "Technologies", responsibilities: "Responsibilities", achievements: "Achievements",
 };
 
-export function ProfileView({ candidate }: { candidate: Awaited<ReturnType<typeof getCandidate>> }) {
+export function ProfileView({ candidate, evidence }: { candidate: Awaited<ReturnType<typeof getCandidate>>; evidence: CandidateEvidence }) {
   const [ordinal, setOrdinal] = useState(candidate.sources[0]?.ordinal ?? 0);
   const [quote, setQuote] = useState("");
   const evidenceView = useRef<HTMLElement>(null);
@@ -36,6 +37,7 @@ export function ProfileView({ candidate }: { candidate: Awaited<ReturnType<typeo
       {candidate.provenance && <p className="muted jd-notice">{candidate.provenance.version}{candidate.provenance.model ? ` · ${candidate.provenance.model}` : ""}</p>}
       {candidate.contact && <p className="jd-notice"><strong>Resume contact</strong> · {[candidate.contact.name, candidate.contact.email].filter(Boolean).join(" · ") || "Not documented"}</p>}
     </Card>
+    <EvidenceProfile initial={evidence} inspect={inspect} />
     {candidate.profile && <Card className="content-card"><h2>Information requiring verification</h2>
       {candidate.profile.gaps.length ? <ul className="jd-bullets">{candidate.profile.gaps.map((item) => <li key={item}>{gapLabels[item]}</li>)}</ul> :
         <p className="muted">The extraction reported no specific gaps. Resume claims still require normal recruiter verification.</p>}
@@ -71,6 +73,5 @@ export function ProfileView({ candidate }: { candidate: Awaited<ReturnType<typeo
           {source.text.slice(0, position)}<mark>{quote}</mark>{source.text.slice(position + quote.length)}</> : source.text}</p>
       </> : <p className="muted jd-notice">There is no extracted text to display for this resume.</p>}
     </section>
-    <Card className="content-card"><h2>Next step</h2><p className="muted">Phase 4 will add evidence-based review against the campaign’s approved requirements.</p></Card>
   </div>;
 }

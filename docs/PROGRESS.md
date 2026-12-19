@@ -1,5 +1,47 @@
 # Progress log
 
+## Phase 4 — requirement evidence and recruiter review
+
+The campaign evidence workspace prepares batches of up to 50 eligible candidates and runs individual analyses with a two-slot default. Candidate profiles show source-backed requirement cards, current or stale status, live or synthetic provenance, and a redacted source viewer. The evidence matrix supports recruiter-selected filters and two- or three-candidate comparison. Recruiters can flag evidence, record notes, complete review, and confirm or reverse shortlisting.
+
+- `src/features/evidence/` contains the schema, citation validation, provider prompt and fixtures, run service, read model and UI.
+- `src/app/` wires the scoped campaign and candidate routes, matrix, comparison and shortlist pipeline.
+- `prisma/migrations/20261219000500_requirement_evidence/` adds run failure, lease and review metadata to the existing schema. The migration applied to the existing PostgreSQL database without a reset.
+- `src/features/resumes/` expands the extraction prompt across categories and records returned, rejected and duplicate entry counts. Source checks remain in place.
+- `tests/` covers result validation, authorization, concurrent requests, retry, stale snapshots, audit, and recruiter decisions.
+
+| Verification | Result |
+| --- | --- |
+| `npm run db:validate`, `npm run db:generate`, `npm run db:migrate` | Schema valid, client generated, and `20261219000500_requirement_evidence` applied. |
+| `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | No database schema difference detected. |
+| `npm run typecheck`, `npm run lint`, `npm test` | TypeScript and ESLint passed. Vitest passed 35 tests, including malformed-output repair and the approved-clarification rule. |
+| `npm run test:integration` | Five database tests passed, including snapshot staleness, recovery and shortlist audit. |
+| `npm run test:e2e` | Eight tests passed across desktop and mobile. The synthetic evidence workflow processed all eight bundled resumes. |
+| `npm run build` | Production build passed. The Windows sandbox required permission for Turbopack package junctions. |
+| Credential scan | Configured credentials were absent from source and compiled browser assets. |
+
+Desktop and mobile captures are under `screenshots/phase-4-*`. The matrix, source viewer, comparison and shortlist were exercised in the browser.
+
+### Live NVIDIA rehearsal
+
+The final production build at `http://127.0.0.1:3108` returned health HTTP 200 and used `nvidia/nemotron-3-ultra-550b-a55b`. The rehearsal approved one synthetic requirement revision and processed two bundled DOCX resumes. All eight assessment rows persisted against that revision. Both candidate profiles showed live provenance, the source viewer highlighted the cited paragraphs, and both reviews were completed manually before the temporary workspace was removed.
+
+| Live operation | Provider to response headers | App request |
+| --- | ---: | ---: |
+| JD analysis | 12.553 s | 13.109 s |
+| `sample-02.docx` qualification extraction | 10.356 s | 10.894 s |
+| `sample-02.docx` evidence analysis | 3.404 s | 4.289 s |
+| `sample-06.docx` qualification extraction | 8.562 s | 8.857 s |
+| `sample-06.docx` evidence analysis | 5.982 s | 6.336 s |
+
+The frontend resume documented React and TypeScript, frontend employment, and its Inventory Queue project. The final extraction persisted the skills and project and rejected one of three returned entries during grounding. The TypeScript paragraph supported only part of the PostgreSQL criterion in an earlier live attempt. The final run retained that citation under `REQUIRES_VERIFICATION` and marked the other three criteria `NOT_DOCUMENTED`.
+
+The cloud-support resume documented Linux and shell scripting, an AWS associate certification, and support employment. The final extraction grounded all three returned entries. The evidence run marked Linux `SUPPORTED` with paragraph 5, the AWS claim `REQUIRES_VERIFICATION` with paragraph 6, and the other two criteria `NOT_DOCUMENTED`. Source inspection confirmed that neither resume documented automated integration tests in this rehearsal.
+
+The initial cloud-support extraction returned invalid structured output. A diagnostic run exposed a qualification with unsupported optional details that grounding excluded. Optional extraction details now default to null, and invalid live output can trigger one repair attempt within the original deadline. Later matching attempts cited the actual Linux and certification passages as fully supported even when the approved criteria carried clarification notes. The server now preserves grounded citations under `REQUIRES_VERIFICATION` when a clarification remains. Bad citations and unsupported duration claims still fail validation. The rehearsal used only synthetic documents and live NVIDIA calls. The credential scan covered 154 repository paths and 26 compiled browser assets.
+
+Eligibility is restricted to the bundled synthetic resumes. Meaning and scope of cited passages require recruiter review. The batch can stop queued work in the browser; in-flight requests may finish or recover through their leases. Interview and posting generation remain pending.
+
 ## Live provider verification before Phase 4
 
 Verified NVIDIA’s OpenAI-compatible endpoint using `nvidia/nemotron-3-ultra-550b-a55b` in a private synthetic rehearsal. The API key was present and the authenticated model list returned HTTP 200 and included the model in 634 ms. Docker reported the existing PostgreSQL service healthy, Prisma had four applied migrations with none pending, and the rehearsal health endpoint returned HTTP 200.

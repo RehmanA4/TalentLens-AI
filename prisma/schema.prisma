@@ -73,6 +73,9 @@ enum AuditAction {
   RESUME_DELETED
   CANDIDATE_DELETED
   STAGE_CHANGED
+  EVIDENCE_COMPLETED
+  EVIDENCE_FAILED
+  CANDIDATE_REVIEW_UPDATED
 }
 
 enum JdAnalysisStatus {
@@ -235,6 +238,9 @@ model Candidate {
   alias       String
   stage       RecruitmentStage @default(UPLOADED)
   review      ReviewStatus     @default(PENDING)
+  reviewNotes String?
+  decisionNotes String?
+  reviewedSetId String?       @db.Uuid
   createdAt   DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
   contact     CandidateContact?
@@ -315,6 +321,8 @@ model QualificationRun {
   model        String?
   purpose      String         @default("REQUIREMENT_MATCH")
   extractionVersion String?
+  leaseUntil   DateTime?      @db.Timestamptz(3)
+  errorCode    String?
   profile      Json?
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
   completedAt  DateTime?      @db.Timestamptz(3)
@@ -323,6 +331,7 @@ model QualificationRun {
 
   @@unique([id, setId, documentId])
   @@index([candidateId, setId, createdAt])
+  @@index([purpose, status, leaseUntil])
 }
 
 model CandidateQualification {
@@ -353,6 +362,9 @@ model RequirementEvidence {
   status        EvidenceStatus
   explanation   String
   verification  String?
+  qualificationIds String[]  @default([]) @db.Uuid
+  reviewedAt   DateTime?      @db.Timestamptz(3)
+  flagged      Boolean        @default(false)
   excerpts      EvidenceExcerpt[]
 
   @@unique([id, documentId])

@@ -1,5 +1,7 @@
 # Product requirements
 
+Phase 4 supports candidate discovery in upload order, recruiter-selected filters, comparison of up to three candidates, and manual review and shortlist reversal. Evidence follows the exact approved revision. Review notes remain separate from AI evidence.
+
 ## Problem and outcome
 
 A recruiter needs to turn a role description and a pile of resumes into an evidence-backed review. TalentLens AI helps the recruiter agree on criteria first, see what each resume documents, and decide whom to advance. The same campaign can produce interview questions and a posting tailored to its publishing channel.

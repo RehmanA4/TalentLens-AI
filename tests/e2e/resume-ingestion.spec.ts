@@ -6,7 +6,7 @@ import { findSession } from "../../src/lib/auth/store";
 
 const captureStyle = "[data-sonner-toaster] { visibility: hidden !important; }";
 
-test("uploads and parses synthetic samples, retries a saved document, and inspects blind evidence", async ({ page, baseURL }, info) => {
+test("processes synthetic resumes, reviews campaign evidence, compares candidates and shortlists manually", async ({ page, request, baseURL }, info) => {
   const viewport = info.project.name;
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -48,6 +48,7 @@ test("uploads and parses synthetic samples, retries a saved document, and inspec
     expect(initial.status()).toBe(201);
     const first = (await initial.json()).data.document as { id: string; candidateId: string; status: string };
     expect(first.status).toBe("QUEUED");
+    expect((await request.get(`/api/v1/candidates/${first.candidateId}/evidence`)).status()).toBe(401);
     await db().resumeDocument.update({ where: { id: first.id }, data: { processing: "FAILED", processingError: "PROVIDER_UNAVAILABLE", extractAttempts: 1 } });
     await page.reload();
     await page.getByRole("button", { name: "Retry processing", exact: true }).click();
@@ -82,6 +83,47 @@ test("uploads and parses synthetic samples, retries a saved document, and inspec
     await page.getByRole("link", { name: "Enable blind screening" }).click();
     await expect(page.getByText("sample-01@example.invalid", { exact: false })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await page.getByRole("link", { name: "Campaign evidence matrix" }).click();
+    await page.getByRole("button", { name: "Analyse eligible candidates" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "8 completed · 0 failed" })).toBeVisible({ timeout: 45_000 });
+    const matrix = page.getByRole("region", { name: "Scrollable evidence matrix" });
+    await expect(matrix.getByRole("row")).toHaveCount(9);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: `screenshots/phase-4-matrix-${viewport}.png`, fullPage: true, style: captureStyle });
+    await page.getByRole("checkbox", { name: "TypeScript API development" }).check();
+    await page.getByRole("combobox", { name: "Evidence status", exact: true }).selectOption("SUPPORTED");
+    await expect(matrix.getByRole("row")).toHaveCount(2);
+    await page.getByRole("button", { name: "Reset filters" }).click();
+    await expect(matrix.getByRole("row")).toHaveCount(9);
+
+    await matrix.getByRole("checkbox").nth(0).check();
+    await matrix.getByRole("checkbox").nth(1).check();
+    await page.getByRole("button", { name: "Compare selected" }).click();
+    await expect(page.getByRole("heading", { name: "Compare candidates" })).toBeVisible();
+    await expect(page.getByText("Documented qualifications", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: `screenshots/phase-4-comparison-${viewport}.png`, fullPage: true, style: captureStyle });
+    await page.getByRole("link", { name: "Back to evidence matrix" }).click();
+    const cell = matrix.getByRole("link", { name: /TypeScript API development · Supported$/ });
+    await cell.click();
+    const evidence = page.getByRole("region", { name: "Candidate requirement evidence" });
+    await expect(evidence.getByText("Synthetic demo evidence", { exact: true })).toBeVisible();
+    await page.screenshot({ path: `screenshots/phase-4-profile-${viewport}.png`, fullPage: true, style: captureStyle });
+    await evidence.getByRole("button", { name: "View evidence source", exact: true }).first().click();
+    await expect(viewer.locator("mark")).toHaveText(/TypeScript and PostgreSQL/);
+    await viewer.screenshot({ path: `screenshots/phase-4-source-${viewport}.png`, style: captureStyle });
+    await evidence.getByLabel("Review notes").fill("Ask for an example of dispatch API ownership.");
+    await evidence.getByRole("button", { name: "Complete candidate review" }).click();
+    await expect(evidence.getByText("Review completed", { exact: true })).toBeVisible();
+    await evidence.getByRole("button", { name: "Shortlist candidate", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(evidence.getByRole("button", { name: "Undo shortlist" })).toBeVisible();
+    await page.screenshot({ path: `screenshots/phase-4-shortlist-${viewport}.png`, fullPage: true, style: captureStyle });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.goto("/dashboard");
+    await expect(page.getByText("Manually shortlisted", { exact: true })).toBeVisible();
+    expect(await db().candidate.count({ where: { workspaceId: session.workspace.id, stage: "SHORTLISTED" } })).toBe(1);
     expect(errors).toEqual([]);
   } finally {
     await db().workspace.delete({ where: { id: session.workspace.id } });

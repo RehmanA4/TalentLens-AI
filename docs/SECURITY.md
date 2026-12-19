@@ -1,5 +1,11 @@
 # Security and responsible use
 
+## Phase 4 evidence and review
+
+The matching service admits only registered synthetic resumes. The provider receives redacted professional passages and approved requirements. Model output selects fixed citations and statuses. The server derives factual display text and source references and verifies membership and scope. Recruiter notes and flags remain separate from AI assessments. Stage changes require authenticated recruiter commands and record audit events.
+
+Source matching and lexical relevance checks have limited ability to assess semantic nuance. Review each cited passage before acting on a result. Keep notes focused on job-related observations.
+
 ## Implemented Phase 3 controls
 
 - Resume intake checks the trusted origin and workspace, enforces streamed file limits, validates matching format signatures, and analyzes archive metadata before reading bounded OOXML parts. It rejects active-content entries, encrypted DOCX archives, traversing or duplicate names, oversized expanded archives, and XML entities. PDF text extraction does not render pages, execute scripts, or fetch embedded links.

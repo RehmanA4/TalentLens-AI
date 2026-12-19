@@ -4,8 +4,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db/client";
 import { readEnv } from "@/lib/env";
 import { AnalysisError } from "@/lib/ai/errors";
-import { providerConfiguration, requestStructured } from "@/lib/ai/provider";
-import { decodeStructured } from "@/lib/ai/structured-output";
+import { providerConfiguration } from "@/lib/ai/provider";
+import { requestGrounded } from "@/lib/ai/grounded-request";
 import { allowAttempt } from "@/lib/auth/store";
 import { CampaignError, lockCampaign } from "@/features/campaigns/data";
 import { resumeLimits, validateFile } from "./files";
@@ -15,7 +15,7 @@ import { approvedSample, syntheticExtraction } from "./demo";
 import { resumePrompt } from "./prompt";
 import { groundQualifications, qualificationSchema } from "./qualification-schema";
 
-const extractionVersion = "qualification-v1";
+const extractionVersion = "qualification-v2";
 const running = ["EXTRACTING_TEXT", "EXTRACTING_QUALIFICATIONS"] as const;
 const attention = new Set(["OCR_REQUIRED", "PASSWORD_REQUIRED", "EMPTY_DOCUMENT", "UNSUPPORTED_DOCUMENT",
   "SOURCE_TOO_LONG", "PAGE_LIMIT", "ARCHIVE_LIMIT", "FIXTURE_UNAVAILABLE", "LIVE_SYNTHETIC_ONLY", "NO_QUALIFICATIONS"]);
@@ -158,16 +158,16 @@ export async function processResume(workspaceId: string, actorId: string, id: st
   if (!reservation) return;
   try {
     const provider = providerConfiguration();
-    if (!approvedSample(scoped.checksum)) throw new ResumeFailure(provider.kind === "fixture" ? "FIXTURE_UNAVAILABLE" : "LIVE_SYNTHETIC_ONLY");
+    const { checksum } = scoped;
+    if (!approvedSample(checksum)) throw new ResumeFailure(provider.kind === "fixture" ? "FIXTURE_UNAVAILABLE" : "LIVE_SYNTHETIC_ONLY");
     if (provider.kind !== "fixture" && !(await allowAttempt("resume-live", "global", 60 * 60_000, 60))) {
       throw new CampaignError("RATE_LIMIT", 429, "The live provider processing limit was reached.");
     }
     const sources = reservation.document.segments.map(({ ordinal, text, page, paragraph }) => ({ ordinal, text, page, paragraph }));
-    const raw = await requestStructured(provider, {
+    const { entries, profile } = await requestGrounded(provider, {
       system: resumePrompt, user: JSON.stringify({ blocks: sources }), schema: qualificationSchema,
-      fixture: () => syntheticExtraction(scoped.checksum, sources),
-    }, cancellation);
-    const { entries, profile } = groundQualifications(decodeStructured(raw, qualificationSchema), sources);
+      fixture: () => syntheticExtraction(checksum, sources),
+    }, (output) => groundQualifications(output, sources), cancellation);
     if (!entries.length) throw new ResumeFailure("NO_QUALIFICATIONS");
     await db().$transaction(async (tx) => {
       const approval = await requireApproved(tx, workspaceId, scoped.campaignId);

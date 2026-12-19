@@ -1,5 +1,16 @@
 # API contracts
 
+## Implemented Phase 4 evidence routes
+
+| Route | Contract |
+| --- | --- |
+| `POST /api/v1/campaigns/{campaignId}/analyse-candidates` | Optional `candidateIds` with up to 50 UUIDs. Returns `{ candidateIds, concurrency }` for up to 50 eligible candidates in intake order. |
+| `POST /api/v1/candidates/{candidateId}/evidence` | Start or retry an individual attempt for the current approved snapshot. A completed current attempt is idempotent. |
+| `GET /api/v1/candidates/{candidateId}/evidence` | Returns requirement evidence, verified source references, run state and provenance, and recruiter review state. Historical output is labelled `STALE`. |
+| `PATCH /api/v1/candidates/{candidateId}/evidence` | Requires `runId`. Actions are `review` with `notes, completed`, `criterion` with `evidenceId, reviewed, flagged`, and `shortlist` with `selected, notes`. |
+
+Routes use the existing response envelope, workspace sessions, origin checks and no-store responses. Duplicate processing or stale approval returns `409`. Slots and rate limits return `429`. Undoing a shortlist restores Under Review and records a stage audit event.
+
 ## Phase 3 resume and candidate routes
 
 | Method and route | Behavior |
@@ -106,7 +117,7 @@ Initial per request limits are five files, 5 MiB per file, and 25 MiB of file pa
 
 Job states are `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, and `CANCELLED`. Poll at roughly two seconds while work is active, then back off. In a candidate view show stale or superseded results explicitly. A displayed processing state is distinct from a qualification status. A newer attempt can run alongside the last applicable completed result in the UI.
 
-Qualification status enums are `SUPPORTED`, `PARTIAL`, `NOT_DOCUMENTED`, and `VERIFY`. Candidate requirement rows include the approved `requirementId`, status, concise reason, and evidence array. The example shows a supported excerpt from page 1 of a PDF.
+Evidence status enums are `SUPPORTED`, `PARTIALLY_SUPPORTED`, `NOT_DOCUMENTED`, and `REQUIRES_VERIFICATION`. Candidate requirement rows include the approved `requirementId`, status, concise reason, and evidence array. The example shows a supported excerpt from page 1 of a PDF.
 
 ```json
 {

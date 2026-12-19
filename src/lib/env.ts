@@ -31,6 +31,7 @@ const schema = z.object({
   RESUME_MAX_FILE_MIB: z.coerce.number().int().min(1).max(10).default(10),
   RESUME_MAX_BATCH_MIB: z.coerce.number().int().min(1).max(100).default(100),
   RESUME_MAX_CONCURRENT: z.coerce.number().int().min(1).max(2).default(2),
+  EVIDENCE_MAX_CONCURRENT: z.coerce.number().int().min(1).max(2).default(2),
   RESUME_MAX_TEXT_CHARS: z.coerce.number().int().min(1000).max(60_000).default(36_000),
 }).refine((value) => value.APP_DATA_MODE !== "synthetic_demo" ||
   (value.AI_PROVIDER === "fixture" && !value.GEMINI_API_KEY && !value.OPENAI_COMPATIBLE_API_KEY),

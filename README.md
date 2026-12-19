@@ -2,6 +2,10 @@
 
 TalentLens AI gives recruiters a place to define role requirements, review evidence from a batch of resumes, and prepare interviews and job postings. Recruiters approve the criteria and make every pipeline decision. Evidence cards show the relevant resume excerpts and their locations.
 
+After approving requirements and processing resumes, open the campaign’s evidence workspace. Analyse eligible candidates, filter the matrix, compare two or three profiles, and open citations for review. Confirm or reverse shortlist decisions on the candidate profile. The dashboard and pipeline reflect those decisions.
+
+`EVIDENCE_MAX_CONCURRENT` defaults to two and also accepts one. Each analysis uses an individual request that can run for the configured AI deadline plus database work. See [verification and limitations](docs/PROGRESS.md).
+
 ## Project status
 
 Phase 3 adds PDF and DOCX batch ingestion, structured qualification extraction, and a blind candidate workspace. Recruiters approve a versioned requirement set before processing resumes. Pipeline stage changes, requirement matching, interview preparation, and job posting generation are later workflows. Use synthetic data for the buildathon.

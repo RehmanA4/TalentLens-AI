@@ -23,6 +23,8 @@ export default async function Dashboard() {
     REQUIREMENTS_UPDATED: "Requirement draft updated", REQUIREMENTS_APPROVED: "Requirements approved",
     RESUME_UPLOADED: "Resume uploaded", RESUME_PROCESSED: "Resume qualifications extracted", RESUME_FAILED: "Resume processing failed",
     RESUME_DELETED: "Resume deleted", CANDIDATE_DELETED: "Candidate deleted", STAGE_CHANGED: "Pipeline stage changed",
+    EVIDENCE_COMPLETED: "Requirement evidence analysed", EVIDENCE_FAILED: "Evidence analysis needs attention",
+    CANDIDATE_REVIEW_UPDATED: "Recruiter review updated",
   };
   const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   const activity = logs.map((log) => ({

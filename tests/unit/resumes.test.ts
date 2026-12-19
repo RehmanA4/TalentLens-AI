@@ -68,7 +68,7 @@ describe("qualification extraction", () => {
     const item = data.entries[0];
     const rejected = groundQualifications({ ...data, entries: [
       { ...item, excerpt: "Invented experience" }, { ...item, source: 999 },
-      { ...item, details: { ...item.details, startDate: "1990" } },
+      { ...item, details: { ...item.details!, startDate: "1990" } },
     ] }, segments);
     expect(rejected.entries).toEqual([]);
     expect(rejected.profile.gaps).toContain("MISSING_REFERENCES");

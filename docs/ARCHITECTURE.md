@@ -1,5 +1,13 @@
 # Architecture
 
+## Phase 4 requirement evidence
+
+An evidence run reuses `QualificationRun` with purpose `REQUIREMENT_MATCH`. It binds the workspace, candidate, resume, and immutable approved requirement set. PostgreSQL advisory locking bounds active runs. Completion reacquires the campaign lock and checks the approval and lease before committing each requirement’s evidence status, citations, provenance, and audit events. A later approval or changed JD makes old results stale. Historical rows stay in PostgreSQL and are excluded from the current matrix and comparison.
+
+The shared AI adapter receives the approved criteria and numbered redacted passages. The schema requires one approved requirement ID, evidence status, and up to three supplied citation IDs per criterion. The server checks exact coverage and citation scope and derives qualification links, source offsets, and neutral explanations. Invalid structured output can trigger one repair request to the same live provider within the original deadline. If the approved criterion still carries a clarification, even a grounded positive finding remains open for verification. The lexical check screens for obvious mismatches. Recruiters assess semantic scope from the source.
+
+The browser uses bounded individual requests and can stop submitting pending candidates. The server persists results, failures, and leases for retry. There are no background promises after the response. Recruiter commands write review notes and shortlist changes separately.
+
 ## Implemented Phase 3 resume ingestion
 
 Each upload is a bounded binary request. The server checks the format, computes a SHA-256 digest for campaign-scoped deduplication, reserves a PostgreSQL lease, and creates a neutral candidate ID. PDF.js reads PDF text page by page. Yauzl preflights DOCX archives and Saxes reads paragraphs, including paragraphs nested inside tables. The DOCX path reads the main OOXML document directly so it can record paragraph ordinals without converting to HTML or following relationships. Both run in a bounded Node worker thread. [PDF.js Node example](https://github.com/mozilla/pdf.js/blob/master/examples/node/getinfo.mjs) · [Yauzl](https://github.com/thejoshwolfe/yauzl) · [Saxes](https://github.com/lddubeau/saxes)

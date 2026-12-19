@@ -4,7 +4,7 @@
 
 The estimates assume one engineer, a single demo deployment, and immediate access to an isolated PostgreSQL instance. Protect the full demo path before expanding secondary views. The first vertical slice is campaign → approved requirement → uploaded resume → validated excerpt → manual shortlist.
 
-Phase 1 implements campaign creation and manual approval in the protected workspace. Phase 2 adds job description intelligence and durable approval snapshots. Phase 3 adds bounded resume parsing and structured qualification extraction within the Next.js app. Phase 4 will match those qualifications against requirements. A separate background service remains a contingency for measured runtime or deployment constraints.
+Phase 1 implements campaign creation and manual approval. Phase 2 adds job description intelligence and durable approval snapshots. Phase 3 adds bounded parsing and qualification extraction. Phase 4 matches evidence to approved requirements in bounded individual requests and adds recruiter review, comparison, and shortlisting. Phase 5 can use the current evidence profile and recruiter-controlled shortlist. A separate background service remains a contingency for measured runtime or deployment constraints.
 
 | Phase | Time | Work | Exit gate |
 | --- | ---: | --- | --- |

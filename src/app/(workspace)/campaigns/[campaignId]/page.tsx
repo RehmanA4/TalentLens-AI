@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { z } from "zod";
 import { requireWorkspace } from "@/lib/auth/session";
 import { ownCampaign } from "@/features/campaigns/data";
 import { CreationNotice } from "@/features/campaigns/creation-notice";
 import { PageHeader } from "@/components/shared/presentation";
-import { Badge } from "@/components/ui/primitives";
+import { Badge, Card } from "@/components/ui/primitives";
+import { Button } from "@/components/ui/button";
 import { JdEditor } from "@/features/campaigns/jd-editor";
 import { AnalysisPanel } from "@/features/campaigns/analysis-panel";
 import { ApprovedPanel, ReviewPanel, type RequirementView } from "@/features/campaigns/review-panel";
@@ -51,5 +53,9 @@ export default async function CampaignDetails({ params }: { params: Promise<{ ca
       availableAnalysis={analysis?.status === "COMPLETED" && result.success && result.data.requirements.length ? analysis.id : null} />
     {approved && <ApprovedPanel approved={{ ...approved, requirements: approved.requirements.map(mapRequirement) }}
       revision={campaign.jdRevision} ready={ready} campaignId={campaignId} />}
+    <Card className="content-card"><div className="section-heading">
+      <div><h2>Candidate evidence</h2><p>Run batch analysis, compare source-backed results and review the shortlist.</p></div>
+      <Button asChild variant="outline"><Link href={`/campaigns/${campaignId}/evidence`}>Open evidence workspace</Link></Button>
+    </div></Card>
   </div>;
 }

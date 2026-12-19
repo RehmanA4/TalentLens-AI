@@ -10,6 +10,7 @@ import { CampaignError } from "@/features/campaigns/data";
 import { ProfileView } from "@/features/resumes/profile-view";
 import { ResumeControls } from "@/features/resumes/resume-controls";
 import { resumeMessage, statuses } from "@/features/resumes/client-api";
+import { candidateEvidence } from "@/features/evidence/read-model";
 
 export const metadata = { title: "Candidate profile" };
 
@@ -20,7 +21,9 @@ export default async function CandidatePage({ params, searchParams }: {
   const { candidateId } = await params;
   if (!z.uuid().safeParse(candidateId).success) notFound();
   const blind = blindView(session.workspace.blindMode, (await searchParams).blind);
-  const candidate = await getCandidate(session.workspace.id, candidateId, blind).catch((error: unknown) => {
+  const [candidate, evidence] = await Promise.all([
+    getCandidate(session.workspace.id, candidateId, blind), candidateEvidence(session.workspace.id, candidateId),
+  ]).catch((error: unknown) => {
     if (error instanceof CampaignError && error.status === 404) notFound();
     throw error;
   });
@@ -36,6 +39,6 @@ export default async function CandidatePage({ params, searchParams }: {
       {candidate.resume?.error && <p className="jd-warning">{resumeMessage(candidate.resume.error)}</p>}
       {candidate.resume && <ResumeControls resume={candidate.resume} canDelete={session.role === "OWNER"} deletedTo="/candidates" />}
     </Card>
-    <ProfileView candidate={candidate} />
+    <ProfileView candidate={candidate} evidence={evidence} />
   </div>;
 }

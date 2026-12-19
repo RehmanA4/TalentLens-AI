@@ -18,6 +18,9 @@ export default defineConfig({
     command: "npm run start -- --port 3100",
     url: `${baseURL}/api/health`,
     timeout: 120_000,
-    env: { APP_ORIGIN: baseURL, APP_DATA_MODE: "synthetic_demo", AI_PROVIDER: "fixture" },
+    env: {
+      APP_ORIGIN: baseURL, APP_DATA_MODE: "synthetic_demo", AI_PROVIDER: "fixture",
+      OPENAI_COMPATIBLE_API_KEY: "", GEMINI_API_KEY: "",
+    },
   },
 });
