@@ -8,7 +8,7 @@ After approving requirements and processing resumes, open the campaign’s evide
 
 ## Project status
 
-Phase 3 adds PDF and DOCX batch ingestion, structured qualification extraction, and a blind candidate workspace. Recruiters approve a versioned requirement set before processing resumes. Pipeline stage changes, requirement matching, interview preparation, and job posting generation are later workflows. Use synthetic data for the buildathon.
+The buildathon workflow covers approved job descriptions, PDF and DOCX batches, cited candidate evidence, manual shortlisting, and job posting drafts. The Job Posting Studio uses approved requirements and documented campaign facts to produce an editable advertisement and six platform formats with curated recommendations. Interview preparation remains pending. Use synthetic data for the buildathon.
 
 ## Planning documents
 
@@ -37,14 +37,14 @@ npm.cmd ci --strict-peer-deps
 docker compose up -d --pull never --wait
 npm.cmd run db:generate
 npm.cmd run db:migrate
-npm.cmd run dev
+npm.cmd run local -- demo 3000
 ```
 
-Open [TalentLens AI](http://localhost:3000) or check [application health](http://localhost:3000/api/health). Compose uses the existing `postgres:16-alpine` image, the `talentlens-postgres` container, a dedicated `talentlens-ai_talentlens_pgdata` volume, and port `127.0.0.1:5433`. For a hosted database, set `DATABASE_URL` and omit the Compose command. The authentication origin must match the exact browser origin.
+Open [TalentLens AI](http://127.0.0.1:3000) or check [application health](http://127.0.0.1:3000/api/health). The local launcher sets the exact browser origin for its process, checks that the selected port is free, and leaves `.env` intact. Use the printed `127.0.0.1` URL. For another port, run `npm.cmd run local -- demo 3110`. After a production build, append `start` to run the built app. Compose uses the dedicated `talentlens-postgres` service on port `127.0.0.1:5433`. For hosted PostgreSQL, set `DATABASE_URL` and omit Compose.
 
 ### Access a demonstration workspace
 
-Set `APP_DATA_MODE=synthetic_demo`, use `AI_PROVIDER=fixture`, and leave both AI keys blank. Restart the app, then choose **Open a synthetic demo workspace** on the login page. Each new browser session can start an isolated empty workspace.
+Start with `npm.cmd run local -- demo 3000` and choose **Open a synthetic demo workspace**. The launcher selects fixture mode and blanks provider keys for that process. Each new browser session can start an isolated empty workspace without credentials.
 
 Create a campaign and select **Use synthetic sample description**. In the campaign, select **Analyse synthetic sample**. The labelled result includes source excerpts, role context, and clarification questions. Edit, add, or remove requirements, mark each remaining item reviewed, then confirm **Approve reviewed requirements**. A subsequent job description edit preserves the prior approved set and requires a current approval before the campaign is ready for resumes.
 
@@ -54,7 +54,9 @@ Open **Resume Upload** from the approved campaign and select **Load sample resum
 
 The local defaults are 20 files per batch, 10 MiB per file, 100 MiB per batch, two processing slots, and 36,000 extracted characters per resume. Uploads are streamed as individual binary requests, followed by separate extraction requests. Reduce `RESUME_MAX_FILE_MIB` to fit the deployed host or reverse proxy. Set `RESUME_MAX_FILES`, `RESUME_MAX_BATCH_MIB`, `RESUME_MAX_CONCURRENT`, and `RESUME_MAX_TEXT_CHARS` in [.env.example](.env.example) as needed. Production hosting must support Node worker threads and ship the traced parser dependencies and synthetic files. Scanned PDFs require OCR outside TalentLens, and encrypted PDFs must be unlocked before upload.
 
-For credential-based sign-in, run the provisioning script in PowerShell. Use a unique synthetic address and a password of 12–128 characters. The script creates an owner and an empty workspace.
+### Provision a private recruiter account
+
+Run this once in PowerShell with a unique synthetic email and a strong password of 12–128 characters. The script creates an owner and an empty workspace. The password prompt is masked. The command clears both provisioning variables afterward.
 
 ```powershell
 $env:TALENTLENS_DEMO_EMAIL = Read-Host 'Synthetic email address'
@@ -65,9 +67,9 @@ try { npm.cmd run demo:create } finally {
 }
 ```
 
-### Configure live JD analysis for a private rehearsal
+### Run a private live AI rehearsal
 
-Set `APP_DATA_MODE=synthetic_rehearsal` and restart Next.js after changing server configuration. Sign in with a provisioned account and use a synthetic job description. Set `AI_MODEL` to a model ID your provider account can access.
+Keep provider settings in the gitignored local environment. Start with `npm.cmd run local -- rehearsal 3112`, open the printed URL, and sign in with the account you provisioned. Use a synthetic job description. Set `AI_MODEL` to a model ID your provider account can access.
 
 | Provider | Configuration |
 | --- | --- |
@@ -76,7 +78,9 @@ Set `APP_DATA_MODE=synthetic_rehearsal` and restart Next.js after changing serve
 
 `OPENAI_COMPATIBLE_RESPONSE_FORMAT` selects `json_schema` or `json_object`. Set `OPENAI_COMPATIBLE_TOKEN_FIELD=max_completion_tokens` only when the configured model requires it. The defaults are a 60-second total request budget, up to two transient retries, and 4,096 output tokens. Configure them using `AI_REQUEST_TIMEOUT_MS`, `AI_MAX_RETRIES`, and `AI_MAX_OUTPUT_TOKENS`. A live failure has its own status and error. Fixture output is available only in fixture mode and requires the supplied synthetic description.
 
-Live Gemini and OpenAI-compatible credentials were unavailable during Phase 3 verification. Phase 2 verified both adapters with mocked responses, and Phase 3 uses the same adapters for qualification extraction. Public demo sessions use local fixture playback after real file parsing.
+### Create a job posting
+
+Approve the current campaign requirements, select the campaign in **Job Posting Studio**, and enter any verified compensation, benefits, and application instructions. Generate the advertisement, choose a platform variant, then edit, save, copy, or export it. Regeneration creates a new draft. A changed description or requirement approval makes prior drafts stale. The history shows the 20 latest drafts, and all saved versions remain in PostgreSQL. Recommendations guide manual publishing. Missing information is shown alongside the draft.
 
 ### Checks and production
 

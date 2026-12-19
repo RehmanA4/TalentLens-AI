@@ -1,0 +1,13 @@
+ALTER TYPE "PostingPlatform" ADD VALUE 'INDEED';
+ALTER TYPE "PostingPlatform" ADD VALUE 'NAUKRI';
+ALTER TYPE "PostingPlatform" ADD VALUE 'WELLFOUND';
+ALTER TYPE "PostingPlatform" ADD VALUE 'INTERNSHALA';
+ALTER TYPE "AuditAction" ADD VALUE 'POSTING_GENERATED';
+ALTER TYPE "AuditAction" ADD VALUE 'POSTING_EDITED';
+
+ALTER TABLE "JobPosting"
+  ADD COLUMN "jdRevision" INTEGER,
+  ADD COLUMN "requirementSetId" UUID,
+  ADD COLUMN "provider" TEXT,
+  ADD COLUMN "model" TEXT,
+  ADD COLUMN "details" JSONB;

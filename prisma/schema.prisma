@@ -57,6 +57,10 @@ enum PostingPlatform {
   GENERAL_JOB_BOARD
   LINKEDIN
   COMPANY_CAREERS
+  INDEED
+  NAUKRI
+  WELLFOUND
+  INTERNSHALA
 }
 enum AuditAction {
   CAMPAIGN_CREATED
@@ -76,6 +80,8 @@ enum AuditAction {
   EVIDENCE_COMPLETED
   EVIDENCE_FAILED
   CANDIDATE_REVIEW_UPDATED
+  POSTING_GENERATED
+  POSTING_EDITED
 }
 
 enum JdAnalysisStatus {
@@ -410,6 +416,11 @@ model JobPosting {
   platform    PostingPlatform
   content     String
   reasoning   String
+  jdRevision  Int?
+  requirementSetId String? @db.Uuid
+  provider    String?
+  model       String?
+  details     Json?
   createdAt   DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
 

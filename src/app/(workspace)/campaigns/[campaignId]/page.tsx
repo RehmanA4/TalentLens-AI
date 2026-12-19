@@ -53,6 +53,7 @@ export default async function CampaignDetails({ params }: { params: Promise<{ ca
       availableAnalysis={analysis?.status === "COMPLETED" && result.success && result.data.requirements.length ? analysis.id : null} />
     {approved && <ApprovedPanel approved={{ ...approved, requirements: approved.requirements.map(mapRequirement) }}
       revision={campaign.jdRevision} ready={ready} campaignId={campaignId} />}
+    {ready && <div><Button asChild variant="outline"><Link href={`/job-postings?campaignId=${campaignId}`}>Open Job Posting Studio</Link></Button></div>}
     <Card className="content-card"><div className="section-heading">
       <div><h2>Candidate evidence</h2><p>Run batch analysis, compare source-backed results and review the shortlist.</p></div>
       <Button asChild variant="outline"><Link href={`/campaigns/${campaignId}/evidence`}>Open evidence workspace</Link></Button>

@@ -25,6 +25,7 @@ export default async function Dashboard() {
     RESUME_DELETED: "Resume deleted", CANDIDATE_DELETED: "Candidate deleted", STAGE_CHANGED: "Pipeline stage changed",
     EVIDENCE_COMPLETED: "Requirement evidence analysed", EVIDENCE_FAILED: "Evidence analysis needs attention",
     CANDIDATE_REVIEW_UPDATED: "Recruiter review updated",
+    POSTING_GENERATED: "Job posting draft generated", POSTING_EDITED: "Job posting draft saved",
   };
   const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   const activity = logs.map((log) => ({

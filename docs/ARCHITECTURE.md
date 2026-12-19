@@ -1,5 +1,11 @@
 # Architecture
 
+## Phase 6 job postings
+
+Posting generation sends a bounded catalog of eligible job-description excerpts and approved requirements to the shared provider. The structured response can select existing passages and order the approved items. Exact supplied details and checked requirement descriptions enter server-rendered text formats, with no provider-generated salary, benefit, condition, or URL fields. The recommendation engine uses curated channel guidance and supplied role, audience, experience, location, company context, and employment type.
+
+Each generation inserts a separate `JobPosting` draft. It records source approvals, model provenance, original variants and recruiter edits. Completion rechecks campaign state after the provider returns. Draft edits compare the last observed timestamp to protect concurrent edits. Stale drafts remain visible in history.
+
 ## Phase 4 requirement evidence
 
 An evidence run reuses `QualificationRun` with purpose `REQUIREMENT_MATCH`. It binds the workspace, candidate, resume, and immutable approved requirement set. PostgreSQL advisory locking bounds active runs. Completion reacquires the campaign lock and checks the approval and lease before committing each requirement’s evidence status, citations, provenance, and audit events. A later approval or changed JD makes old results stale. Historical rows stay in PostgreSQL and are excluded from the current matrix and comparison.

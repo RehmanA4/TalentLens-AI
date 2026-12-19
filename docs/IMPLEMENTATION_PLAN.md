@@ -1,5 +1,7 @@
 # Implementation roadmap
 
+Phase 6 Job Posting Studio was scheduled before Phase 5 interview preparation to deliver the buildathon posting and recommendation requirements. One AI request chooses and orders evidence-backed content for the general advertisement and six deterministic platform variants. Channel guidance is curated. Recruiters review, edit, export, and publish manually.
+
 ## 24-hour buildathon plan
 
 The estimates assume one engineer, a single demo deployment, and immediate access to an isolated PostgreSQL instance. Protect the full demo path before expanding secondary views. The first vertical slice is campaign → approved requirement → uploaded resume → validated excerpt → manual shortlist.

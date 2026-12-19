@@ -1,5 +1,14 @@
 # API contracts
 
+## Phase 6 posting routes
+
+| Route | Contract |
+| --- | --- |
+| `POST /api/v1/campaigns/{campaignId}/postings` | Takes tone, audience, experience, company context and optional detail fields. Requires the current approved snapshot. Returns `201` and a new draft with seven editable formats, recommendations, missing fields, and provider provenance. |
+| `PATCH /api/v1/job-postings/{postingId}` | Takes `platform`, `content`, and the last `updatedAt`. Returns the saved variant and current draft metadata. An older approval or concurrent edit returns `409`. |
+
+The studio reads the latest 20 drafts through the authenticated server view. Both routes scope the record by workspace and require the existing same-origin mutation check. A failed provider request creates no draft. The public fixture uses the same validator and renderer.
+
 ## Implemented Phase 4 evidence routes
 
 | Route | Contract |

@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+.posting-layout { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+.posting-field { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+.posting-field > :is(input, select, textarea) { width: 100%; font-weight: 400; }
+.posting-fields { display: grid; gap: 12px; }
+.posting-fields-inline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.posting-editor { min-height: 390px; font-family: ui-monospace, Consolas, monospace; line-height: 1.6; }
+.posting-empty { margin-top: 16px; padding: 34px 15px; display: grid; justify-items: center; text-align: center; gap: 9px; border: 1px dashed var(--border); border-radius: 10px; }
+.posting-recommendations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; }
+.posting-recommendations a { color: var(--primary); text-decoration: underline; }
+@media (max-width: 880px) { .posting-layout, .posting-fields-inline { grid-template-columns: minmax(0, 1fr); } }
+
 .evidence-spaced { margin-top: 14px; }
 .evidence-metrics, .evidence-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
 .evidence-metrics div { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--wash); }

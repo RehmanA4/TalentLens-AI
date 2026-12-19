@@ -1,5 +1,22 @@
 # Progress log
 
+## Phase 6 — Job Posting Studio
+
+Phase 6 adds source-bound advertisements, curated publishing recommendations, six channel variants, and editable draft history. The studio supports clipboard copy and Markdown and plain-text exports. It retains original generation and recruiter edits with the exact approved requirement revision. Posting stays manual.
+
+- `scripts/local.mjs` couples the loopback URL and authentication origin, detects occupied ports, and selects isolated fixture or private rehearsal mode without altering the environment file. The root layout uses the supported pre-hydration theme script API.
+- `src/features/job-postings/` implements source selection, generation, platform recommendations, persistence and the Studio UI. Two workspace-scoped routes handle generation and edits.
+- `20261219000600_job_posting_studio` adds channel enum values, posting audit events and draft provenance fields. It applied to the existing PostgreSQL database.
+- `tests/unit/postings.test.ts`, `tests/integration/postings.test.ts`, and `tests/e2e/postings.spec.ts` exercise source validation, scope, retry, stale revisions, and the editor workflow.
+
+A Chromium startup smoke check verified password-free synthetic demo login, restoration of a saved dark theme, no script or hydration warnings, and HTTP 200 health. A second launch on the active port returned a clear occupied-port error. The local environment retained its existing provider credentials and origin setting.
+
+The production demo is at `http://127.0.0.1:3110`. In private rehearsal at `http://127.0.0.1:3112`, a newly provisioned recruiter signed in and a request from the wrong browser origin returned HTTP 403. The configured NVIDIA model `nvidia/nemotron-3-ultra-550b-a55b` generated a live, validated draft in 4.222 seconds end to end (HTTP 201). It retained all four approved synthetic requirements and saved the general advertisement and six variants. The rules recommended LinkedIn, Indeed and the company careers page for the supplied role. The rehearsal verified PostgreSQL readback, saved edits to the LinkedIn variant, copied edited text, and downloaded both formats. The temporary test workspace was removed after verification.
+
+Prisma validation and client generation passed, the additive migration applied without a reset, and the Prisma database comparison found no difference. TypeScript, ESLint, 39 unit tests, six PostgreSQL integration tests, all 10 desktop and mobile Playwright tests, and the production build passed. Both Studio browser tests passed again on the final build with the verified Indeed link. The configured credential scan passed across 165 repository paths and 28 browser assets. The production health request returned HTTP 200 with the database connected.
+
+Captured `screenshots/phase-6-studio-desktop.png`, `screenshots/phase-6-studio-mobile.png`, and `screenshots/phase-6-live-nvidia.png`. The history lists the latest 20 drafts. Older versions stay in PostgreSQL. Platform guidance is curated, and generated text requires recruiter review before publishing.
+
 ## Phase 4 — requirement evidence and recruiter review
 
 The campaign evidence workspace prepares batches of up to 50 eligible candidates and runs individual analyses with a two-slot default. Candidate profiles show source-backed requirement cards, current or stale status, live or synthetic provenance, and a redacted source viewer. The evidence matrix supports recruiter-selected filters and two- or three-candidate comparison. Recruiters can flag evidence, record notes, complete review, and confirm or reverse shortlisting.
