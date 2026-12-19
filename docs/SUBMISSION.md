@@ -1,5 +1,7 @@
 # Buildathon submission
 
+[GitHub repository](https://github.com/RehmanA4/TalentLens-AI) · [Public synthetic demo](https://talentlens-ai-mocha.vercel.app/login)
+
 ## Submission form description
 
 TalentLens AI is an evidence-driven recruiter agent. It analyses batches of synthetic PDF and DOCX resumes against recruiter-approved criteria, surfaces cited qualifications and evidence gaps, and turns a job description into editable advertisements with platform recommendations. Its Agent Command Center proposes a tool plan, waits for recruiter approval, and links back to the actual artifacts. Recruiters control every hiring and publishing decision.

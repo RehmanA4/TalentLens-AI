@@ -14,7 +14,7 @@ The agent follows **Plan → Approve → Execute → Observe → Review**. A Zod
 
 **Stack:** Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, Zod, Google Gemini and OpenAI-compatible provider adapters, Vitest, and Playwright.
 
-[GitHub repository](https://github.com/RehmanA4/TalentLens-AI) · [Buildathon demo script](docs/SUBMISSION.md)
+[Open the public synthetic demo](https://talentlens-ai-mocha.vercel.app/login) · [GitHub repository](https://github.com/RehmanA4/TalentLens-AI) · [Buildathon demo script](docs/SUBMISSION.md)
 
 ## Screenshots
 
@@ -24,7 +24,7 @@ The agent follows **Plan → Approve → Execute → Observe → Review**. A Zod
 
 ## Project status
 
-The buildathon demo uses isolated fixture workspaces and bundled synthetic resumes. Private synthetic rehearsals can be configured for live Gemini or an OpenAI-compatible provider. [Verification results](docs/PROGRESS.md)
+Choose **Open a synthetic demo workspace** at the hosted login. The demo uses isolated fixture workspaces and bundled synthetic resumes. A private local rehearsal verified a complete multi-tool workflow with Gemini 3.5 Flash. Other configured models are subject to provider availability. [Verification results](docs/PROGRESS.md)
 
 ## Planning documents
 
@@ -135,3 +135,6 @@ The public workflow uses the bundled samples and labels fixture results. The Age
 4. After an authorized deployment, check `GET /api/health` for HTTP 200 and database connectivity. Open an anonymous demo in a fresh browser, upload bundled resumes, and approve and execute a multi-step agent plan. The Vercel app cap is 4 MiB per file within the default 4.5 MB platform body limit. Parsing and qualification calls run separately. Agent execution advances one persisted step per request with a 130-second tool deadline and a 150-second route limit. [Vercel Functions limits](https://vercel.com/docs/functions/limitations)
 
 All nine migrations were applied to the dedicated Neon database in AWS Singapore. See the [progress log](docs/PROGRESS.md) for hosted verification status.
+
+
+The public release is available at [talentlens-ai-mocha.vercel.app](https://talentlens-ai-mocha.vercel.app/login). The Vercel project is [TalentLens AI](https://vercel.com/rehman-312d/talentlens-ai). To enable automatic Git deployments, grant the [Vercel GitHub app](https://github.com/apps/vercel/installations/new) access to this repository, then open **Settings → Git** in the existing project and connect the `main` branch. The current public release was deployed from a clean archive.
