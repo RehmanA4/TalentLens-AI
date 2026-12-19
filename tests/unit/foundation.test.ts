@@ -21,6 +21,10 @@ describe("server configuration", () => {
     expect(() => readEnv({ ...env, APP_ORIGIN: "http://public.example" })).toThrow("APP_ORIGIN");
     expect(() => readEnv({ ...env, APP_DATA_MODE: "synthetic_demo", GEMINI_API_KEY: "secret" })).toThrow("APP_DATA_MODE");
   });
+  it("normalizes the hyphenated OpenAI-compatible provider name", () => {
+    expect(readEnv({ ...env, AI_PROVIDER: "openai-compatible" }).AI_PROVIDER).toBe("openai_compatible");
+    expect(() => readEnv({ ...env, APP_DATA_MODE: "synthetic_demo", AI_PROVIDER: "openai-compatible" })).toThrow("APP_DATA_MODE");
+  });
 });
 
 describe("sessions", () => {

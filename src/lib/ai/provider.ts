@@ -7,7 +7,7 @@ import { providerSchema } from "./structured-output";
 
 type Settings = { timeout: number; retries: number; tokens: number };
 type LiveProvider = Settings & ({ kind: "gemini"; key: string; model: string } |
-  { kind: "openai_compatible"; key: string; model: string; base: string; format: "json_schema" | "json_object"; tokenField: "max_tokens" | "max_completion_tokens" });
+  { kind: "openai_compatible"; key: string; model: string; base: string; format: "json_schema" | "json_object"; tokenField: "max_tokens" | "max_completion_tokens"; reasoningEffort?: "none" | "low" | "medium" | "high" });
 export type Provider = LiveProvider | { kind: "fixture"; model: null };
 
 export function providerConfiguration(env = readEnv()): Provider {
@@ -26,6 +26,7 @@ export function providerConfiguration(env = readEnv()): Provider {
     ...settings, kind: "openai_compatible", key: env.OPENAI_COMPATIBLE_API_KEY, model,
     base: base.href.replace(/\/+$/, ""), format: env.OPENAI_COMPATIBLE_RESPONSE_FORMAT,
     tokenField: env.OPENAI_COMPATIBLE_TOKEN_FIELD,
+    reasoningEffort: env.OPENAI_COMPATIBLE_REASONING_EFFORT,
   };
 }
 
@@ -78,6 +79,7 @@ async function fetchOutput(provider: LiveProvider, input: { system: string; user
     generationConfig: { responseMimeType: "application/json", responseJsonSchema: input.schema, maxOutputTokens: provider.tokens },
   } : {
     model: provider.model, stream: false, [provider.tokenField]: provider.tokens,
+    ...(provider.reasoningEffort && { reasoning_effort: provider.reasoningEffort }),
     messages: [{ role: "system", content: provider.format === "json_object" ? input.system + "\nJSON schema: " + JSON.stringify(input.schema) : input.system },
       { role: "user", content: input.user }],
     response_format: provider.format === "json_schema"

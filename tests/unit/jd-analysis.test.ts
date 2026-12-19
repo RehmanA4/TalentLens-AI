@@ -75,9 +75,9 @@ describe("provider transport with controlled mocks", () => {
   it("uses JSON instructions and the configured token field for a compatible model", async () => {
     if (config.kind !== "openai_compatible") throw new Error("Mock provider configuration unavailable");
     const mock = vi.fn<typeof fetch>().mockResolvedValueOnce(answer());
-    await requestStructured({ ...config, format: "json_object", tokenField: "max_completion_tokens" }, input, undefined, mock);
+    await requestStructured({ ...config, format: "json_object", tokenField: "max_completion_tokens", reasoningEffort: "none" }, input, undefined, mock);
     const payload = JSON.parse(mock.mock.calls[0][1]?.body as string);
-    expect(payload).toMatchObject({ max_completion_tokens: 4096, response_format: { type: "json_object" } });
+    expect(payload).toMatchObject({ max_completion_tokens: 4096, reasoning_effort: "none", response_format: { type: "json_object" } });
     expect(payload.messages[0].content).toContain("JSON schema:");
     expect(payload.messages[1].content).toBe(input.user);
   });

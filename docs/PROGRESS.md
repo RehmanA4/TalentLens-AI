@@ -1,5 +1,20 @@
 # Progress log
 
+## Live provider verification before Phase 4
+
+Verified NVIDIA’s OpenAI-compatible endpoint using `nvidia/nemotron-3-ultra-550b-a55b` in a private synthetic rehearsal. The API key was present and the authenticated model list returned HTTP 200 and included the model in 634 ms. Docker reported the existing PostgreSQL service healthy, Prisma had four applied migrations with none pending, and the rehearsal health endpoint returned HTTP 200.
+
+| Live step | Provider latency to response headers | App request | Result |
+| --- | ---: | ---: | --- |
+| Synthetic job description | 5.783 s | 6.346 s | Three validated excerpts at lines 2–4. The analysis persisted as live and the campaign showed **Live AI analysis**. |
+| Bundled synthetic PDF | 10.705 s | 11.082 s | Extraction completed with one persisted qualification verified against page 2. The profile showed **Live AI extraction** and highlighted the cited text. |
+
+The PDF was parsed into two pages before extraction. The rehearsal verified the canonical source omitted the synthetic candidate’s name and email. PostgreSQL rows were read back and checked for provider, model, structured data and source references before the temporary synthetic workspace was removed.
+
+The original hyphenated provider setting failed the environment enum and now normalizes to the canonical value. With the model’s original settings, the JD passed but the PDF run ended in `NO_QUALIFICATIONS`, and a diagnostic returned `INVALID_OUTPUT`. The final run used the tighter verbatim-evidence prompt and `OPENAI_COMPATIBLE_REASONING_EFFORT=none` with the same NVIDIA model. Grounding checks stayed in place and fixture fallback was unused. [NVIDIA Nemotron Ultra request options](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3-ultra-550b-a55b-infer)
+
+Saved the verified reasoning setting in the ignored local environment. The production build, ESLint and 23 unit tests passed. The configured key was absent from 139 tracked paths and 24 compiled browser assets. Verification artifacts are `screenshots/live-jd-verification.png` and `screenshots/live-resume-verification.png`. Phase 4 work remains pending.
+
 ## Phase 3 — resume ingestion and qualification extraction
 
 The workspace now accepts individual PDF and DOCX requests from a batch, validates and deduplicates files, parses real document sources, and extracts structured qualifications. Recruiters can retry a file, inspect evidence through the candidate workspace, toggle blind display, and delete records. Qualifications are ready for Phase 4 requirement evidence review.
