@@ -1,5 +1,13 @@
 # Security and responsible use
 
+## Implemented Phase 3 controls
+
+- Resume intake checks the trusted origin and workspace, enforces streamed file limits, validates matching format signatures, and analyzes archive metadata before reading bounded OOXML parts. It rejects active-content entries, encrypted DOCX archives, traversing or duplicate names, oversized expanded archives, and XML entities. PDF text extraction does not render pages, execute scripts, or fetch embedded links.
+- Parsing uses an isolated Node worker thread with a reduced environment, time limit, and V8 resource limits. This is an application-level safeguard rather than an operating-system sandbox. Keep parser packages updated and deploy behind the host request limits.
+- Raw bytes are never persisted. Canonical text is normalized and redacted before persistence, and the worker's raw text is discarded after preprocessing. Contact information is stored separately and hidden by default along with original filenames in blind views. The user may explicitly reveal workspace-scoped contact and filename fields. The source viewer always shows redacted canonical text.
+- Automated redaction is heuristic. It removes common contact and personal lines and obvious embedded prompt instructions, but unusual formats and indirect identifiers may survive. External qualification requests are restricted to the registered synthetic files in this phase. Results have explicit provider provenance, and source checking establishes that a phrase appears in the resume rather than verifying the underlying claim.
+- Resume and candidate deletion require an authorized owner and cascade to dependent data. Audit events retain safe resource IDs, state transitions, provider labels, or error codes rather than resume text. Stored canonical text remains until deletion. Expired synthetic workspaces still require the operational cleanup described below.
+
 This design covers the synthetic buildathon release. A deployment that handles real applications requires its own security, privacy, accessibility, and employment review. The release will enforce its demo data restrictions server-side.
 
 ## Implemented Phase 1 controls

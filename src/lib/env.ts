@@ -20,6 +20,11 @@ const schema = z.object({
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(60_000),
   AI_MAX_RETRIES: z.coerce.number().int().min(0).max(2).default(2),
   AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(256).max(16_384).default(4096),
+  RESUME_MAX_FILES: z.coerce.number().int().min(1).max(20).default(20),
+  RESUME_MAX_FILE_MIB: z.coerce.number().int().min(1).max(10).default(10),
+  RESUME_MAX_BATCH_MIB: z.coerce.number().int().min(1).max(100).default(100),
+  RESUME_MAX_CONCURRENT: z.coerce.number().int().min(1).max(2).default(2),
+  RESUME_MAX_TEXT_CHARS: z.coerce.number().int().min(1000).max(60_000).default(36_000),
 }).refine((value) => value.APP_DATA_MODE !== "synthetic_demo" ||
   (value.AI_PROVIDER === "fixture" && !value.GEMINI_API_KEY && !value.OPENAI_COMPATIBLE_API_KEY),
 { path: ["APP_DATA_MODE"] });

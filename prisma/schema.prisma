@@ -41,8 +41,11 @@ enum ReviewStatus {
 enum ProcessingStatus {
   QUEUED
   PROCESSING
+  EXTRACTING_TEXT
+  EXTRACTING_QUALIFICATIONS
   COMPLETED
   FAILED
+  REQUIRES_ATTENTION
 }
 enum EvidenceStatus {
   SUPPORTED
@@ -64,6 +67,11 @@ enum AuditAction {
   JD_ANALYSIS_FAILED
   REQUIREMENTS_UPDATED
   REQUIREMENTS_APPROVED
+  RESUME_UPLOADED
+  RESUME_PROCESSED
+  RESUME_FAILED
+  RESUME_DELETED
+  CANDIDATE_DELETED
   STAGE_CHANGED
 }
 
@@ -258,6 +266,15 @@ model ResumeDocument {
   checksum        String
   processing      ProcessingStatus @default(QUEUED)
   processingError String?
+  batchId         String?          @db.Uuid
+  sensitiveFound  Boolean          @default(false)
+  parserVersion   String?
+  leaseId         String?          @db.Uuid
+  leaseUntil      DateTime?        @db.Timestamptz(3)
+  parseAttempts   Int              @default(0)
+  extractAttempts Int              @default(0)
+  processedAt     DateTime?        @db.Timestamptz(3)
+  updatedAt       DateTime         @default(now()) @updatedAt @db.Timestamptz(3)
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
   segments        ResumeSegment[]
   runs            QualificationRun[]
@@ -265,6 +282,8 @@ model ResumeDocument {
   @@unique([workspaceId, campaignId, candidateId, id])
   @@unique([campaignId, checksum])
   @@index([workspaceId, processing])
+  @@index([campaignId, batchId])
+  @@index([leaseUntil])
 }
 
 model ResumeSegment {
@@ -294,6 +313,9 @@ model QualificationRun {
   status       ProcessingStatus @default(QUEUED)
   origin       String?
   model        String?
+  purpose      String         @default("REQUIREMENT_MATCH")
+  extractionVersion String?
+  profile      Json?
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
   completedAt  DateTime?      @db.Timestamptz(3)
   qualifications CandidateQualification[]
@@ -308,8 +330,12 @@ model CandidateQualification {
   runId       String           @db.Uuid
   run         QualificationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
   category    String
+  title       String?
   description String
+  details     Json?
+  verification String         @default("REQUIRES_VERIFICATION")
   sourceQuote String?
+  sourceOrdinal Int?
   sourcePage  Int?
   sourceParagraph Int?
 

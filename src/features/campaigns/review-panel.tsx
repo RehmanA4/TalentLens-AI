@@ -119,8 +119,8 @@ export function ReviewPanel({ campaignId, jdRevision, draft, archived, available
   </Card>;
 }
 
-export function ApprovedPanel({ approved, revision, ready }: {
-  approved: { revision: number; jdRevision: number; sourceProvider: string | null; requirements: RequirementView[] }; revision: number; ready: boolean;
+export function ApprovedPanel({ approved, revision, ready, campaignId }: {
+  approved: { revision: number; jdRevision: number; sourceProvider: string | null; requirements: RequirementView[] }; revision: number; ready: boolean; campaignId: string;
 }) {
   return <Card className="content-card" aria-label="Approved campaign">
     <div className="section-heading"><div><h2>Approved requirements</h2><p>Set {approved.revision} · job description revision {approved.jdRevision}</p></div>
@@ -134,6 +134,6 @@ export function ApprovedPanel({ approved, revision, ready }: {
     </li>)}</ul>
     {ready && <div className="jd-ready"><Check size={19} aria-hidden /><div><strong>Campaign ready for resume processing.</strong>
       <p className="muted">Your approved set will be used to review resumes.</p></div>
-      <Button asChild variant="outline"><Link href="/resumes">Open resume workspace <ArrowRight size={16} /></Link></Button></div>}
+      <Button asChild variant="outline"><Link href={`/resumes?campaignId=${campaignId}`}>Open resume workspace <ArrowRight size={16} /></Link></Button></div>}
   </Card>;
 }

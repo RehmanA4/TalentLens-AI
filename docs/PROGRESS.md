@@ -1,5 +1,35 @@
 # Progress log
 
+## Phase 3 — resume ingestion and qualification extraction
+
+The workspace now accepts individual PDF and DOCX requests from a batch, validates and deduplicates files, parses real document sources, and extracts structured qualifications. Recruiters can retry a file, inspect evidence through the candidate workspace, toggle blind display, and delete records. Qualifications are ready for Phase 4 requirement evidence review.
+
+### Files and decisions
+
+- Resume and candidate views live in `src/features/resumes/` and `src/app/(workspace)/`. Scoped server routes live in `src/app/api/v1/`. Existing campaign approval supplies the current snapshot.
+- `scripts/resume-parser.mjs` runs the parsing worker. `scripts/generate-synthetic-resumes.mjs` reproduces the eight sample documents and six QA files in `fixtures/resumes/`. Candidate identities and contacts in these files are fictional.
+- Added PDF.js `6.5.438` (Apache-2.0), Yauzl `3.4.0` (MIT), and Saxes `6.0.0` (ISC). The updated npm lockfile includes the dependencies. Native Node worker loading retains PDF.js’s internal worker module. Next output traces include the parser and packages for upload and retry and the original sample files for downloads.
+- `prisma/schema.prisma` and `20261219000400_resume_ingestion` extend existing resume and qualification records with bounded leases, status, provenance, and source mappings. `.env.example`, the README, and API, architecture, security, product, and roadmap documentation cover the workflow and its limits.
+- New tests are in `tests/unit/resumes.test.ts`, `tests/integration/resume-workflow.test.ts`, and `tests/e2e/resume-ingestion.spec.ts`. Real parser tests use both PDF and DOCX data and include corrupted, empty, and image-only files. The E2E test exercises actual file ingestion and a deliberately seeded transient provider-failure state.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| `npm.cmd install --save-exact --strict-peer-deps`, `npm.cmd audit` | Pinned document dependencies installed. The updated lockfile reported zero vulnerabilities. |
+| `npm.cmd run db:validate`, `npm.cmd run db:generate`, `prisma migrate deploy`, `prisma migrate status`, and `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | Phase 3 migration applied to the same PostgreSQL 16 database. All migrations are up to date and the schema diff was empty. Existing record counts matched. A rollback-only schema with preexisting synthetic campaign, approval, requirement, candidate, and resume records confirmed data preservation. |
+| `npm.cmd test`, `npm.cmd run test:integration` | 22 unit/component and four PostgreSQL integration tests passed. Integration coverage includes concurrent duplicate submission, scoped access, current approval, parse and qualification retries, source persistence, blind projection, and dependent deletion. |
+| `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd run build` | Passed. The production build emitted the batch, retry, resume, sample, candidate, and profile routes. |
+| `npm.cmd run test:e2e` | Eight production-build browser tests passed across desktop and mobile. Phase 1 and 2 regression journeys remained green. The resume journey processed all eight fixture files, exercised a retry and duplicate response, viewed excerpts, and toggled blind display. The initial production run exposed Turbopack rebundling the parser worker. The final run passed after moving worker loading under Node’s module loader. |
+| `npm.cmd run test:e2e -- tests/e2e/resume-ingestion.spec.ts` and `npm.cmd run typecheck` | Both viewport tests passed again after refreshing screenshots without transient notification overlays. TypeScript passed. |
+| Local health | An actual request to `http://localhost:3000/api/health` returned HTTP 200 with PostgreSQL connected. |
+| Live provider | Gemini/OpenAI-compatible keys and model were unset. Live extraction remains pending. The sample workflow uses real parsers and clearly labelled fixture extraction. |
+| Git and client output checks | Staged diff passed whitespace validation. The credential scan covered 139 source files and 24 compiled client assets. All eight sample checksums matched the staged binary files, and all 25 relative documentation links resolved. |
+
+Private rehearsal can parse other supported documents for source inspection. This release performs AI qualification extraction only on the registered synthetic corpus. Canonical text is a redacted representation, and page and paragraph mappings refer to extracted text order. OCR, independent verification, requirement matching, and candidate ranking are outside the Phase 3 workflow.
+
+Desktop and mobile captures are in the ignored `screenshots/` directory under `phase-3-upload`, `phase-3-processing`, `phase-3-completion`, `phase-3-candidates`, `phase-3-profile`, and `phase-3-source`.
+
 ## Phase 2 — job description intelligence
 
 The existing Next.js workspace now supports campaign editing, archive and owner-confirmed deletion, structured JD analysis, recruiter clarification, and versioned requirement review and approval. The public demo uses the original Platform Software Engineer sample and deterministic source-linked analysis. Resume processing remains the next phase.

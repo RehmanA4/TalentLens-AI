@@ -53,7 +53,7 @@ Use a light navy-and-indigo theme, responsive layouts, a collapsible sidebar, cl
 
 ## Demo script and synthetic inputs
 
-The following role brief describes the eventual campaign walkthrough. The Phase 2 campaign editor has a separate bundled synthetic JD matched to its deterministic analysis fixture. Phase 3 will turn the candidate briefs into PDF and DOCX files and verify their text and locators.
+The following role brief describes the eventual campaign walkthrough. The Phase 2 campaign editor has a separate bundled synthetic JD matched to its deterministic analysis fixture. Phase 3 ships eight original PDF and DOCX resumes with verified source locations. The candidate briefs below describe examples for later requirement review.
 
 > **Platform Software Engineer | Harborlight Systems**
 >

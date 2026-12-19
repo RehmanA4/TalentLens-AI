@@ -1,5 +1,22 @@
 # API contracts
 
+## Phase 3 resume and candidate routes
+
+| Method and route | Behavior |
+| --- | --- |
+| `POST /api/v1/campaigns/{campaignId}/resumes` | Upload individual raw bytes using the file MIME type or `application/octet-stream`, URL-encoded `X-Resume-Filename`, and UUID `X-Resume-Batch`. Returns the saved document and a duplicate marker. The response is 201 for new attempts and 200 for duplicates. |
+| `GET /api/v1/campaigns/{campaignId}/resumes` | Latest 50 scoped documents and persisted processing status. |
+| `GET /api/v1/resumes/{resumeId}` | Scoped resume metadata and retry eligibility. |
+| `POST /api/v1/resumes/{resumeId}/process` | Processes qualifications from canonical text with an approved current campaign snapshot. Compact status response. |
+| `POST /api/v1/resumes/{resumeId}/retry` | Retains the candidate ID. Send the exact same original file for a retryable parse failure. Qualification retries use saved canonical text and an empty body. |
+| `DELETE /api/v1/resumes/{resumeId}` | Owner-only. Deletes the resume and removes its candidate if no other resumes remain. |
+| `GET /api/v1/campaigns/{campaignId}/candidates` | Paginated candidates for an authorized campaign. Supports search, status and blind-view filters. |
+| `GET /api/v1/candidates/{candidateId}` | Candidate profile, sanitized evidence and sources, and provenance. Pass `blind=0` to reveal authorized contact and filename fields for this view. |
+| `DELETE /api/v1/candidates/{candidateId}` | Owner-only. Deletes the candidate and dependent resume, text, contact, and qualification records. |
+| `GET /api/v1/resumes/samples/{sampleId}` | Session-protected downloadable synthetic fixture. |
+
+Mutations check the session and trusted origin. A current approval is required for upload, processing, and retries. The public demo accepts only registered synthetic file hashes. A workspace cannot query another workspace’s candidates, resumes, or duplicate status. Responses use the application’s safe error envelope. Work with a lease is represented by the saved phase, and expired attempts become eligible for bounded retry. Host limits may reject a request before the app receives it.
+
 ## Implemented Phase 2 campaign routes
 
 Session cookies protect these routes. Mutations also validate the request origin. Responses are private and uncached. `C` is `/api/v1/campaigns/{campaignId}`.

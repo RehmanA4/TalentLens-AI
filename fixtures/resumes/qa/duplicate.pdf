@@ -1,0 +1,52 @@
+%PDF-1.5
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [4 0 R 6 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 255 >>
+stream
+BT /F1 10 Tf 15 TL 46 740 Td
+(Name: Avery Quill) Tj T*
+(Email: sample-01@example.invalid) Tj T*
+(Synthetic resume for TalentLens AI testing) Tj T*
+(Professional profile: Backend Engineer.) Tj T*
+(TypeScript and PostgreSQL for internal HTTP APIs.) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 229 >>
+stream
+BT /F1 10 Tf 15 TL 46 740 Td
+(Backend Engineer at Lantern Cargo, 2021-2025. Maintained dispatch APIs and added transaction tests.) Tj T*
+(Dispatch Ledger used PostgreSQL transactions to avoid duplicate dispatch records.) Tj T*
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000317 00000 n 
+0000000623 00000 n 
+0000000749 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1029
+%%EOF

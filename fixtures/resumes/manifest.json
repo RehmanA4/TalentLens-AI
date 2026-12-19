@@ -1,0 +1,205 @@
+[
+  {
+    "id": "sample-01",
+    "filename": "sample-01.pdf",
+    "label": "Backend Engineer",
+    "checksum": "dd4246879710f939683a12cf1fdfe4aae134c1d405188c224eec958c7d8f76a3",
+    "summary": "Professional profile: Backend Engineer.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "TypeScript",
+        "excerpt": "TypeScript and PostgreSQL for internal HTTP APIs."
+      },
+      {
+        "category": "WORK",
+        "title": "Backend Engineer",
+        "excerpt": "Backend Engineer at Lantern Cargo, 2021-2025. Maintained dispatch APIs and added transaction tests."
+      },
+      {
+        "category": "PROJECT",
+        "title": "Dispatch Ledger",
+        "excerpt": "Dispatch Ledger used PostgreSQL transactions to avoid duplicate dispatch records."
+      }
+    ],
+    "gaps": []
+  },
+  {
+    "id": "sample-02",
+    "filename": "sample-02.docx",
+    "label": "Frontend Developer",
+    "checksum": "3dd817db478d28bb453548b754a0b0874b1928c9d4d6ea38518cdc46bf86d81a",
+    "summary": "Professional profile: Frontend Developer.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "React",
+        "excerpt": "React and TypeScript for staff-facing tools."
+      },
+      {
+        "category": "WORK",
+        "title": "Frontend Developer",
+        "excerpt": "Frontend Developer at Orchard Relay, 2022-2025. Built an accessible inventory queue."
+      },
+      {
+        "category": "PROJECT",
+        "title": "Inventory Queue",
+        "excerpt": "Inventory Queue added accessible keyboard controls for ticket triage."
+      }
+    ],
+    "gaps": []
+  },
+  {
+    "id": "sample-03",
+    "filename": "sample-03.pdf",
+    "label": "Cloud Infrastructure Engineer",
+    "checksum": "c2ee3de84573e26f8b701f60f1f58f2fb386fdc1e896e14c5d39c4c5ae5cf3db",
+    "summary": "Professional profile: Cloud Infrastructure Engineer.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "Terraform",
+        "excerpt": "Terraform and Kubernetes for infrastructure provisioning."
+      },
+      {
+        "category": "WORK",
+        "title": "Cloud Infrastructure Engineer",
+        "excerpt": "Cloud Infrastructure Engineer at Basin Atlas, 2020-2024. Deployed staging environments and wrote runbooks."
+      },
+      {
+        "category": "PROJECT",
+        "title": "Cluster Sandbox",
+        "excerpt": "Cluster Sandbox provisioned temporary Kubernetes namespaces with Terraform."
+      }
+    ],
+    "gaps": []
+  },
+  {
+    "id": "sample-04",
+    "filename": "sample-04.docx",
+    "label": "Security Engineer",
+    "checksum": "5ae44532e5a2539faeaa3680dad385a525b8346c2c1b5b3366f448d4b7e30dbb",
+    "summary": "Professional profile: Security Engineer.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "IAM",
+        "excerpt": "IAM policy review and audit log analysis."
+      },
+      {
+        "category": "WORK",
+        "title": "Security Engineer",
+        "excerpt": "Security Engineer at Meadow Station, 2021-2025. Reviewed access roles and authored incident procedures."
+      },
+      {
+        "category": "PROJECT",
+        "title": "Access Review Toolkit",
+        "excerpt": "Access Review Toolkit documented service-account ownership and review steps."
+      }
+    ],
+    "gaps": []
+  },
+  {
+    "id": "sample-05",
+    "filename": "sample-05.pdf",
+    "label": "Computer Science Graduate",
+    "checksum": "983507d72e12ff4618b1e4ba988d9477d5de1632b61915b0c04ed05a1ba526ec",
+    "summary": "Professional profile: Computer Science Graduate.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "Python",
+        "excerpt": "Python and SQLite for academic projects."
+      },
+      {
+        "category": "EDUCATION",
+        "title": "Bachelor of Science in Computer Science",
+        "excerpt": "Bachelor of Science in Computer Science, 2025."
+      },
+      {
+        "category": "PROJECT",
+        "title": "Campus Shuttle Planner",
+        "excerpt": "Campus Shuttle Planner implemented routing experiments in Python."
+      }
+    ],
+    "gaps": []
+  },
+  {
+    "id": "sample-06",
+    "filename": "sample-06.docx",
+    "label": "Cloud Support Specialist",
+    "checksum": "e86bfac34e36bf7ae208500b195ef389bf2617edca56a4390b69c3d51238e144",
+    "summary": "Professional profile: Cloud Support Specialist.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "Linux",
+        "excerpt": "Linux diagnostics and shell scripting for support operations."
+      },
+      {
+        "category": "CERTIFICATION",
+        "title": "AWS Certified Solutions Architect - Associate",
+        "excerpt": "AWS Certified Solutions Architect - Associate, issued by AWS in 2024."
+      },
+      {
+        "category": "WORK",
+        "title": "Cloud Support Specialist",
+        "excerpt": "Cloud Support Specialist at Harbor Loom, 2022-2025. Maintained incident runbooks."
+      }
+    ],
+    "gaps": []
+  },
+  {
+    "id": "sample-07",
+    "filename": "sample-07.pdf",
+    "label": "Software Developer",
+    "checksum": "613bc5818a1a6751647e5b193b20cfdb6d53ba39afda3ddfe20cfc383c112dac",
+    "summary": "Professional profile: Software Developer.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "JavaScript",
+        "excerpt": "JavaScript for internal data entry tools."
+      },
+      {
+        "category": "WORK",
+        "title": "Software Developer",
+        "excerpt": "Software Developer at Silver Kite, 2023-Present (end date unconfirmed). Helped with integrations."
+      },
+      {
+        "category": "PROJECT",
+        "title": "Operations Portal",
+        "excerpt": "Operations Portal included data entry forms; individual ownership is unclear."
+      }
+    ],
+    "gaps": [
+      "AMBIGUOUS_DATES",
+      "UNCLEAR_RESPONSIBILITIES"
+    ]
+  },
+  {
+    "id": "sample-08",
+    "filename": "sample-08.docx",
+    "label": "Data Operations Technician",
+    "checksum": "dce3821fc1fae605b7fb75133ad7b0f4438968b98e27c694df2dc638dc03ef82",
+    "summary": "Professional profile: Data Operations Technician.",
+    "facts": [
+      {
+        "category": "SKILL",
+        "title": "SQL",
+        "excerpt": "SQL and Bash for scheduled import jobs."
+      },
+      {
+        "category": "WORK",
+        "title": "Data Operations Technician",
+        "excerpt": "Data Operations Technician at Juniper Orchard, 2019-2024. Traced import failures and documented fixes."
+      },
+      {
+        "category": "PROJECT",
+        "title": "Import Health Reports",
+        "excerpt": "Import Health Reports tracked delayed imports using SQL."
+      }
+    ],
+    "gaps": []
+  }
+]

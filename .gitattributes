@@ -1,0 +1,3 @@
+# Resume fixture hashes and PDF cross-reference offsets depend on exact file bytes.
+fixtures/resumes/**/*.pdf binary
+fixtures/resumes/**/*.docx binary

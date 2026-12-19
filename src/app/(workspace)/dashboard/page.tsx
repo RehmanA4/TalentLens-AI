@@ -20,7 +20,9 @@ export default async function Dashboard() {
   const labels = {
     CAMPAIGN_CREATED: "Campaign created", CAMPAIGN_UPDATED: "Campaign updated", CAMPAIGN_ARCHIVED: "Campaign archived",
     CAMPAIGN_DELETED: "Campaign deleted", JD_ANALYSIS_COMPLETED: "Job description analysed", JD_ANALYSIS_FAILED: "Analysis failed",
-    REQUIREMENTS_UPDATED: "Requirement draft updated", REQUIREMENTS_APPROVED: "Requirements approved", STAGE_CHANGED: "Pipeline stage changed",
+    REQUIREMENTS_UPDATED: "Requirement draft updated", REQUIREMENTS_APPROVED: "Requirements approved",
+    RESUME_UPLOADED: "Resume uploaded", RESUME_PROCESSED: "Resume qualifications extracted", RESUME_FAILED: "Resume processing failed",
+    RESUME_DELETED: "Resume deleted", CANDIDATE_DELETED: "Candidate deleted", STAGE_CHANGED: "Pipeline stage changed",
   };
   const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   const activity = logs.map((log) => ({

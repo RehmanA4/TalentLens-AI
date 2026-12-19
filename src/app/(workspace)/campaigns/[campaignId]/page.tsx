@@ -50,6 +50,6 @@ export default async function CampaignDetails({ params }: { params: Promise<{ ca
       archived={campaign.status === "CLOSED"}
       availableAnalysis={analysis?.status === "COMPLETED" && result.success && result.data.requirements.length ? analysis.id : null} />
     {approved && <ApprovedPanel approved={{ ...approved, requirements: approved.requirements.map(mapRequirement) }}
-      revision={campaign.jdRevision} ready={ready} />}
+      revision={campaign.jdRevision} ready={ready} campaignId={campaignId} />}
   </div>;
 }

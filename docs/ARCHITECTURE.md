@@ -1,5 +1,15 @@
 # Architecture
 
+## Implemented Phase 3 resume ingestion
+
+Each upload is a bounded binary request. The server checks the format, computes a SHA-256 digest for campaign-scoped deduplication, reserves a PostgreSQL lease, and creates a neutral candidate ID. PDF.js reads PDF text page by page. Yauzl preflights DOCX archives and Saxes reads paragraphs, including paragraphs nested inside tables. The DOCX path reads the main OOXML document directly so it can record paragraph ordinals without converting to HTML or following relationships. Both run in a bounded Node worker thread. [PDF.js Node example](https://github.com/mozilla/pdf.js/blob/master/examples/node/getinfo.mjs) · [Yauzl](https://github.com/thejoshwolfe/yauzl) · [Saxes](https://github.com/lddubeau/saxes)
+
+The app persists sanitized source blocks with page or paragraph references and keeps limited contact data in a separate record. Original bytes stay in request and parser memory. A second request acquires a processing lease and uses the Phase 2 provider abstraction with a resume-specific prompt and Zod schema. PostgreSQL serializes lease acquisition and bounds parsing and qualification operations together. Processing leases recover interrupted runs without storing background promises or requiring a job service.
+
+Qualification rows store structured skills, work, projects, certifications, and education with verified source excerpts. The server validates the reported source block and quote, and requires structured details to appear in that quote. Unsupported rows are omitted with an information-gap flag. Run metadata records the approved snapshot, provider, model and extraction version. Profile rendering identifies resume statements as documented claims or needing verification. The canonical source viewer shows redacted text and highlights the stored excerpt.
+
+Phase 3 reuses `ResumeDocument`, `ResumeSegment`, `Candidate`, `CandidateContact`, `QualificationRun`, and `CandidateQualification`. It adds processing leases, counters, and extraction-specific metadata. Requirement evidence remains a separate Phase 4 concern. Qualification processing is allowed only for the registered synthetic corpus, including in private live rehearsal.
+
 ## Implemented Phase 2 JD workflow
 
 One Next.js application serves the campaign workspace and makes bounded server-side requests through `src/lib/ai/provider.ts`. The Gemini adapter sends `generateContent` REST requests with native schema output. The OpenAI-compatible adapter sends synchronous `chat/completions` requests using native schema output or JSON-object mode. The deterministic fixture adapter returns original data for the bundled synthetic JD. All paths run through Zod and source-text validation before persistence. Live failures retain their provider and error state. [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output) · [OpenAI structured output](https://developers.openai.com/api/docs/guides/structured-outputs) · [NVIDIA LLM API](https://docs.api.nvidia.com/nim/reference/llm-apis)

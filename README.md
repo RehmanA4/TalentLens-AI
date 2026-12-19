@@ -4,7 +4,7 @@ TalentLens AI gives recruiters a place to define role requirements, review evide
 
 ## Project status
 
-Phase 2 adds job description analysis and editable, source-linked requirements to the workspace. Recruiters can manage campaigns, review each criterion, and explicitly approve a versioned requirement set. Candidates, Resume Upload, Recruitment Pipeline, Interview Preparation, and Job Posting Studio show planned workflows. Use synthetic data for the buildathon.
+Phase 3 adds PDF and DOCX batch ingestion, structured qualification extraction, and a blind candidate workspace. Recruiters approve a versioned requirement set before processing resumes. Pipeline stage changes, requirement matching, interview preparation, and job posting generation are later workflows. Use synthetic data for the buildathon.
 
 ## Planning documents
 
@@ -44,6 +44,12 @@ Set `APP_DATA_MODE=synthetic_demo`, use `AI_PROVIDER=fixture`, and leave both AI
 
 Create a campaign and select **Use synthetic sample description**. In the campaign, select **Analyse synthetic sample**. The labelled result includes source excerpts, role context, and clarification questions. Edit, add, or remove requirements, mark each remaining item reviewed, then confirm **Approve reviewed requirements**. A subsequent job description edit preserves the prior approved set and requires a current approval before the campaign is ready for resumes.
 
+Open **Resume Upload** from the approved campaign and select **Load sample resumes** followed by **Upload and process**. The eight original synthetic documents exercise actual PDF and DOCX parsing and labelled fixture qualification extraction. Open a candidate profile to inspect resume excerpts, follow source references, or reveal synthetic contact details. The fixture extracts qualifications only for the supplied documents. Private rehearsal can parse other PDFs or DOCX documents for source inspection, but this release sends only the registered synthetic resumes for AI qualification extraction.
+
+### Resume limits and hosting
+
+The local defaults are 20 files per batch, 10 MiB per file, 100 MiB per batch, two processing slots, and 36,000 extracted characters per resume. Uploads are streamed as individual binary requests, followed by separate extraction requests. Reduce `RESUME_MAX_FILE_MIB` to fit the deployed host or reverse proxy. Set `RESUME_MAX_FILES`, `RESUME_MAX_BATCH_MIB`, `RESUME_MAX_CONCURRENT`, and `RESUME_MAX_TEXT_CHARS` in [.env.example](.env.example) as needed. Production hosting must support Node worker threads and ship the traced parser dependencies and synthetic files. Scanned PDFs require OCR outside TalentLens, and encrypted PDFs must be unlocked before upload.
+
 For credential-based sign-in, run the provisioning script in PowerShell. Use a unique synthetic address and a password of 12–128 characters. The script creates an owner and an empty workspace.
 
 ```powershell
@@ -66,7 +72,7 @@ Set `APP_DATA_MODE=synthetic_rehearsal` and restart Next.js after changing serve
 
 `OPENAI_COMPATIBLE_RESPONSE_FORMAT` selects `json_schema` or `json_object`. Set `OPENAI_COMPATIBLE_TOKEN_FIELD=max_completion_tokens` only when the configured model requires it. The defaults are a 60-second total request budget, up to two transient retries, and 4,096 output tokens. Configure them using `AI_REQUEST_TIMEOUT_MS`, `AI_MAX_RETRIES`, and `AI_MAX_OUTPUT_TOKENS`. A live failure has its own status and error. Fixture output is available only in fixture mode and requires the supplied synthetic description.
 
-Live Gemini and OpenAI-compatible credentials were unavailable during Phase 2 verification. Both adapters were exercised with mocked responses. Public demo sessions use local fixture playback.
+Live Gemini and OpenAI-compatible credentials were unavailable during Phase 3 verification. Phase 2 verified both adapters with mocked responses, and Phase 3 uses the same adapters for qualification extraction. Public demo sessions use local fixture playback after real file parsing.
 
 ### Checks and production
 
