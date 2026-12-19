@@ -1,0 +1,87 @@
+# Progress log
+
+## Phase 1 — application foundation
+
+Implemented in the existing project folder. The foundation runs as one Next.js Node application with PostgreSQL persistence. It includes secure workspace sessions, an isolated synthetic demo, campaign creation, manual requirement approval, database counts and audit activity, eight linked workspace areas, and an uncached database-aware health endpoint.
+
+### Files and folders
+
+- Workspace and API routes in `src/app/`, responsive layout and reusable controls in `src/components/`, campaign workflow in `src/features/campaigns/`, and database, sessions, validation, and health in `src/lib/`.
+- `prisma/schema.prisma`, `prisma.config.ts`, `prisma/migrations/20261219000100_foundation/migration.sql`, and `docker-compose.yml`.
+- `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `postcss.config.mjs`, `components.json`, and testing configuration.
+- `scripts/create-demo.ts`, `tests/unit/`, `tests/integration/`, and `tests/e2e/`.
+- Updated `README.md`, `.env.example`, and the architecture, API, implementation, security, and progress documents. Created an ignored local `.env` and project-local Git repository.
+
+### Resolved versions and decisions
+
+| Area | Versions |
+| --- | --- |
+| Platform | Node 24.21.0, npm 11.19.0, Docker 29.6.2, Compose 5.3.1, PostgreSQL 16.14 |
+| App | Next 16.5.3, React and React DOM 19.3.1, TypeScript 6.0.3 |
+| UI | Tailwind and PostCSS plugin 4.3.5, shadcn-style project-owned components with Radix UI 1.9.1, Lucide React 1.94.0, Sonner 2.0.8, Recharts 3.11.3 |
+| Data and forms | Prisma CLI, Client, and adapter-pg 7.10.1, pg 8.23.1, Zod 4.6.7, React Hook Form 7.94.0 |
+| Checks | ESLint 10.17.0, Next lint plugin 16.5.3, typescript-eslint 8.76.0, React Hooks lint plugin 7.1.1, Vitest 5.1.2, Vite 8.4.4, React Testing Library 16.3.3, Playwright 1.66.1 |
+
+The full Next lint preset pulls legacy plugins with ESLint 9 peer limits. The final flat config uses the official Next rules, TypeScript ESLint, and React Hooks rules with ESLint 10. Prisma CLI's transitive `effect` resolved to an audited 3.22.6 through a scoped override. The original advisory was reported by npm for the development dependency tree. The final lockfile audit reported zero vulnerabilities. Direct production package license metadata is retained in the lockfile. Project-owned components use the shadcn configuration convention and Radix primitives.
+
+### Verified foundation checks
+
+| Command or check | Actual result |
+| --- | --- |
+| `npm.cmd ping --fetch-retries=0`, `docker info`, Docker image and container inspection | Default sandbox blocked registry DNS and Docker pipe. Permissioned execution verified registry PONG and Docker 29.6.2, found local `postgres:16-alpine`, and confirmed both CloudForge containers were stopped. |
+| `docker compose config --quiet`, `docker compose up -d --pull never --wait`, `docker compose ps` | Created and started only `talentlens-postgres`. Healthy on `127.0.0.1:5433` with dedicated volume `talentlens-ai_talentlens_pgdata`. |
+| `docker exec talentlens-postgres psql -U talentlens_user -d talentlens_ai -tAc 'SELECT current_database(), current_user, version();'` | Connected to `talentlens_ai` as `talentlens_user`, PostgreSQL 16.14. |
+| `npm.cmd run db:validate`, `npm.cmd run db:generate` | Prisma schema valid and Prisma Client 7.10.1 generated. |
+| `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`, `prisma migrate deploy`, `prisma migrate status`, `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | Generated the initial migration, applied it to the dedicated database, and confirmed no drift. |
+| `npm.cmd ci --strict-peer-deps`, `npm.cmd ls --depth=0`, `npm.cmd audit` | Clean lockfile install and dependency resolution passed. The audit reported zero vulnerabilities. npm emitted lifecycle-script allowlist notices while the installed tools and build ran successfully. |
+| `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` | All passed with exit code 0. Next compiled the production application, typechecked it, and generated route output. |
+| `npm.cmd test`, `npm.cmd run test:integration` | Six unit/component tests and one PostgreSQL integration test passed. |
+| `npm.cmd run test:e2e` | Four passed on the production build, covering desktop and mobile, sign-in and logout, navigation and layout, campaign creation and approval, private workspace access controls, and public demo isolation. Earlier dev-server runs exposed an overlay and cold-compilation timeouts. The final run used the compiled production server. |
+| `npm.cmd run dev -- --hostname 127.0.0.1`, `Invoke-WebRequest -Uri http://localhost:3000/api/health`, `Invoke-WebRequest -Uri http://localhost:3000/login` | Next development server ready. Health responded HTTP 200 with `healthy` and `connected`. The login page returned HTTP 200 with the synthetic demo action visible in its HTML. |
+| Final Docker inspection | TalentLens remained healthy. Both CloudForge containers remained exited. |
+| `git check-ignore -v -- .env node_modules .next test-results screenshots` | All listed local files and generated output locations are ignored. |
+
+Playwright saved desktop and mobile captures under `screenshots/phase-1-dashboard-*.png` and `screenshots/phase-1-campaign-*.png`. The test command recreates these local, Git-ignored artifacts.
+
+### Phase scope and follow-up
+
+Resume ingestion, candidate review and pipeline changes, and generation screens are intentionally reserved for later phases. Phase 2 should start with bounded processing and persisted job states inside the Next.js app. The host-dependent worker and queue design is a contingency. Scheduled cleanup of expired demo data and broader hosting validation remain follow-up work.
+
+## Phase 0 — complete
+
+Created the buildathon planning package in `outputs/TalentLens-AI`. The starting workspace contained only empty `work` and `outputs` folders. No starter repository or inherited `AGENTS.md` was found. The package is the planned project root for Phase 1.
+
+### Files created
+
+- [AGENTS.md](../AGENTS.md) and [README.md](../README.md)
+- [Product requirements](PRODUCT_REQUIREMENTS.md), [architecture](ARCHITECTURE.md), and [API contracts](API_CONTRACTS.md)
+- [Implementation plan](IMPLEMENTATION_PLAN.md), [security](SECURITY.md), and this progress log
+- [Environment template](../.env.example) with placeholders and the synthetic demo defaults
+
+### Decisions
+
+- Prioritize a mixed-format synthetic batch and source-linked evidence against immutable recruiter-approved requirements. Pipeline and shortlist changes need a recruiter session.
+- Use one Next.js codebase, a Node worker, and PostgreSQL for application state, short-lived file payloads, and queue leases.
+- Use stable Prisma 7 while Prisma 8 is at release-candidate status, and TypeScript 6.0.x inside the documented lint support range. Record stable candidates and their sources in [the architecture plan](ARCHITECTURE.md).
+- Keep public demos in isolated fixture workspaces. Use a separate access-controlled synthetic rehearsal for live model checks. Preserve distinct provenance.
+- The original synthetic role and resume briefs are in the product requirements. PDF and DOCX creation and parser validation are Phase 2 work.
+
+### Environment checks and results
+
+| Command or check | Actual result |
+| --- | --- |
+| `Get-Location`, `Get-ChildItem -Force`, `rg --files --hidden -g '!**/.git/**'` | Confirmed the projectless working directory and the empty starting layout. |
+| `git status --short --branch` and explicit ancestor `AGENTS.md` checks | Git reported “not a git repository.” No ancestor project instructions were found. |
+| `node --version`, `npm.cmd --version`, `git --version`, `$PSVersionTable.PSVersion.ToString()` | Node `v24.21.0`, npm `11.19.0`, Git `2.49.0.windows.1`, PowerShell `7.7.0`. |
+| `Get-Command psql` availability check | No `psql` command on PATH. |
+| `docker version --format '{{.Client.Version}}'` and `docker info --format '{{.ServerVersion}}'` | Docker client `29.6.2`. Server check exited 1 because the Docker Desktop Linux engine pipe was unavailable. |
+| `Invoke-RestMethod -Uri https://registry.npmjs.org/next/latest -TimeoutSec 8` | The shell could not resolve `registry.npmjs.org`. Published metadata and official documentation were accessible through web research. |
+| Dependency desk review | Confirmed candidate version ranges from the framework, ORM, test, and selected parser metadata. No dependency install, peer resolution, lockfile, or runtime compatibility check was performed. |
+| Two inline `node -` verification commands | Both exited 0. Checked the nine expected files, 22 relative links, two JSON examples, headings and code fences, 12 screens, 11 requested model names, four evidence enums, seven workflow API route groups, the 24-hour phase total, and safe environment placeholders. |
+| Application checks | Vitest, Playwright, TypeScript, lint, and build were not run. Their project, scripts, and test suites begin in Phase 1. |
+
+### Open verification for implementation
+
+- Resolve registry access for a clean install and verify the dependency graph and licenses.
+- Provision a reachable PostgreSQL instance for migrations and integration tests.
+- Verify synthetic live provider capabilities and output schemas when authorized keys and model IDs are available.

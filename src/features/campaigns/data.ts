@@ -1,0 +1,57 @@
+import "server-only";
+
+import { z } from "zod";
+import { db } from "@/lib/db/client";
+
+export const campaignInput = z.object({
+  title: z.string().trim().min(2).max(160),
+  company: z.string().trim().min(2).max(120),
+  department: z.string().trim().min(2).max(120),
+  location: z.string().trim().min(2).max(160),
+  employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP"]),
+  jobDescription: z.string().trim().min(20).max(20_000),
+});
+
+export function ownCampaign(workspaceId: string, id: string) {
+  return db().hiringCampaign.findUnique({
+    where: { workspaceId_id: { workspaceId, id } },
+    include: { requirementSets: { where: { approvedAt: { not: null } }, include: { requirements: { orderBy: { displayOrder: "asc" } } }, orderBy: { revision: "desc" }, take: 1 } },
+  });
+}
+
+export function campaignList(workspaceId: string, take = 50) {
+  return db().hiringCampaign.findMany({
+    where: { workspaceId }, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], take,
+    select: { id: true, title: true, company: true, department: true, location: true, status: true, updatedAt: true },
+  });
+}
+
+export class CampaignLimit extends Error {}
+
+export async function createCampaign(workspaceId: string, actorId: string, input: z.infer<typeof campaignInput>) {
+  return db().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`;
+    if (await tx.hiringCampaign.count({ where: { workspaceId, status: { not: "CLOSED" } } }) >= 10) throw new CampaignLimit();
+    const campaign = await tx.hiringCampaign.create({ data: { workspaceId, ...input } });
+    await tx.auditEvent.create({ data: { workspaceId, actorId, action: "CAMPAIGN_CREATED", entityType: "HiringCampaign", entityId: campaign.id, metadata: { title: campaign.title } } });
+    return campaign;
+  });
+}
+
+export async function approveRequirements(workspaceId: string, actorId: string, campaignId: string, entries: { category: string; description: string; priority: "REQUIRED" | "PREFERRED" }[]) {
+  return db().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "HiringCampaign" WHERE "workspaceId" = ${workspaceId}::uuid AND "id" = ${campaignId}::uuid FOR UPDATE`;
+    const campaign = await tx.hiringCampaign.findUnique({ where: { workspaceId_id: { workspaceId, id: campaignId } } });
+    if (!campaign || campaign.status === "CLOSED") return false;
+    const latest = await tx.requirementSet.findFirst({ where: { workspaceId, campaignId }, orderBy: { revision: "desc" } });
+    if (latest?.approvedAt && latest.jdRevision === campaign.jdRevision) return false;
+    await tx.requirementSet.create({ data: {
+      workspaceId, campaignId, revision: (latest?.revision ?? 0) + 1, jdRevision: campaign.jdRevision,
+      approvedAt: new Date(), approvedById: actorId,
+      requirements: { create: entries.map((entry, displayOrder) => ({ ...entry, displayOrder })) },
+    } });
+    await tx.hiringCampaign.update({ where: { workspaceId_id: { workspaceId, id: campaignId } }, data: { status: "ACTIVE" } });
+    await tx.auditEvent.create({ data: { workspaceId, actorId, action: "REQUIREMENTS_APPROVED", entityType: "HiringCampaign", entityId: campaignId, metadata: { title: campaign.title } } });
+    return true;
+  });
+}

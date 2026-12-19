@@ -1,0 +1,347 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkspaceRole {
+  OWNER
+  REVIEWER
+}
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+enum RequirementPriority {
+  REQUIRED
+  PREFERRED
+}
+enum RecruitmentStage {
+  UPLOADED
+  UNDER_REVIEW
+  SHORTLISTED
+  INTERVIEW
+  HIRED
+  NOT_PROCEEDING
+}
+enum ReviewStatus {
+  PENDING
+  REVIEWED
+}
+enum ProcessingStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+enum EvidenceStatus {
+  SUPPORTED
+  PARTIALLY_SUPPORTED
+  NOT_DOCUMENTED
+  REQUIRES_VERIFICATION
+}
+enum PostingPlatform {
+  GENERAL_JOB_BOARD
+  LINKEDIN
+  COMPANY_CAREERS
+}
+enum AuditAction {
+  CAMPAIGN_CREATED
+  REQUIREMENTS_APPROVED
+  STAGE_CHANGED
+}
+
+model User {
+  id           String            @id @default(uuid()) @db.Uuid
+  email        String            @unique
+  name         String
+  passwordHash String?
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
+  memberships  WorkspaceMember[]
+  auditEvents  AuditEvent[]
+}
+
+model Workspace {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String
+  blindMode   Boolean           @default(true)
+  expiresAt   DateTime?         @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+  members     WorkspaceMember[]
+  campaigns   HiringCampaign[]
+  auditEvents AuditEvent[]
+
+  @@index([expiresAt])
+}
+
+model WorkspaceMember {
+  workspaceId String        @db.Uuid
+  userId      String        @db.Uuid
+  role        WorkspaceRole
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions    Session[]
+
+  @@id([workspaceId, userId])
+  @@index([userId, workspaceId])
+}
+
+model Session {
+  tokenHash   String          @id
+  workspaceId String          @db.Uuid
+  userId      String          @db.Uuid
+  expiresAt   DateTime        @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  membership  WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([workspaceId, userId])
+}
+
+model RateWindow {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model HiringCampaign {
+  id             String          @id @default(uuid()) @db.Uuid
+  workspaceId    String          @db.Uuid
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  title          String
+  company        String
+  department     String
+  location       String
+  employmentType EmploymentType
+  jobDescription String
+  jdRevision     Int             @default(1)
+  status         CampaignStatus  @default(DRAFT)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  requirementSets RequirementSet[]
+  candidates      Candidate[]
+  questions       InterviewQuestion[]
+  postings        JobPosting[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, updatedAt, id])
+}
+
+model RequirementSet {
+  id           String         @id @default(uuid()) @db.Uuid
+  workspaceId  String         @db.Uuid
+  campaignId   String         @db.Uuid
+  campaign     HiringCampaign @relation(fields: [workspaceId, campaignId], references: [workspaceId, id], onDelete: Cascade)
+  revision     Int
+  jdRevision   Int
+  approvedAt   DateTime?      @db.Timestamptz(3)
+  approvedById String?        @db.Uuid
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  requirements JobRequirement[]
+  runs         QualificationRun[]
+
+  @@unique([workspaceId, campaignId, id])
+  @@unique([campaignId, revision])
+}
+
+model JobRequirement {
+  id           String              @id @default(uuid()) @db.Uuid
+  setId        String              @db.Uuid
+  set          RequirementSet      @relation(fields: [setId], references: [id], onDelete: Cascade)
+  description  String
+  category     String
+  priority     RequirementPriority
+  displayOrder Int
+  evidence     RequirementEvidence[]
+
+  @@unique([setId, id])
+  @@unique([setId, displayOrder])
+}
+
+model Candidate {
+  id          String           @id @default(uuid()) @db.Uuid
+  workspaceId String           @db.Uuid
+  campaignId  String           @db.Uuid
+  campaign    HiringCampaign   @relation(fields: [workspaceId, campaignId], references: [workspaceId, id], onDelete: Cascade)
+  alias       String
+  stage       RecruitmentStage @default(UPLOADED)
+  review      ReviewStatus     @default(PENDING)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  contact     CandidateContact?
+  resumes     ResumeDocument[]
+  runs        QualificationRun[]
+  questions   InterviewQuestion[]
+
+  @@unique([workspaceId, campaignId, id])
+  @@unique([campaignId, alias])
+  @@index([workspaceId, stage, createdAt])
+}
+
+model CandidateContact {
+  candidateId String    @id @db.Uuid
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  name        String?
+  email       String?
+}
+
+model ResumeDocument {
+  id              String           @id @default(uuid()) @db.Uuid
+  workspaceId     String           @db.Uuid
+  campaignId      String           @db.Uuid
+  candidateId     String           @db.Uuid
+  candidate       Candidate        @relation(fields: [workspaceId, campaignId, candidateId], references: [workspaceId, campaignId, id], onDelete: Cascade)
+  originalName    String?
+  mimeType        String
+  fileSize        Int
+  checksum        String
+  processing      ProcessingStatus @default(QUEUED)
+  processingError String?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  segments        ResumeSegment[]
+  runs            QualificationRun[]
+
+  @@unique([workspaceId, campaignId, candidateId, id])
+  @@unique([campaignId, checksum])
+  @@index([workspaceId, processing])
+}
+
+model ResumeSegment {
+  id          String         @id @default(uuid()) @db.Uuid
+  documentId  String         @db.Uuid
+  document    ResumeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  ordinal     Int
+  text        String
+  page        Int?
+  paragraph   Int?
+  excerpts    EvidenceExcerpt[]
+
+  @@unique([documentId, id])
+  @@unique([documentId, ordinal])
+}
+
+model QualificationRun {
+  id           String         @id @default(uuid()) @db.Uuid
+  workspaceId  String         @db.Uuid
+  campaignId   String         @db.Uuid
+  candidateId  String         @db.Uuid
+  documentId   String         @db.Uuid
+  document     ResumeDocument @relation(fields: [workspaceId, campaignId, candidateId, documentId], references: [workspaceId, campaignId, candidateId, id], onDelete: Cascade)
+  candidate    Candidate      @relation(fields: [workspaceId, campaignId, candidateId], references: [workspaceId, campaignId, id], onDelete: Cascade)
+  setId        String         @db.Uuid
+  set          RequirementSet @relation(fields: [workspaceId, campaignId, setId], references: [workspaceId, campaignId, id], onDelete: Cascade)
+  status       ProcessingStatus @default(QUEUED)
+  origin       String?
+  model        String?
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  completedAt  DateTime?      @db.Timestamptz(3)
+  qualifications CandidateQualification[]
+  evidence       RequirementEvidence[]
+
+  @@unique([id, setId, documentId])
+  @@index([candidateId, setId, createdAt])
+}
+
+model CandidateQualification {
+  id          String           @id @default(uuid()) @db.Uuid
+  runId       String           @db.Uuid
+  run         QualificationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  category    String
+  description String
+  sourceQuote String?
+  sourcePage  Int?
+  sourceParagraph Int?
+
+  @@index([runId])
+}
+
+model RequirementEvidence {
+  id            String           @id @default(uuid()) @db.Uuid
+  runId         String           @db.Uuid
+  setId         String           @db.Uuid
+  documentId    String           @db.Uuid
+  run           QualificationRun @relation(fields: [runId, setId, documentId], references: [id, setId, documentId], onDelete: Cascade)
+  requirementId String           @db.Uuid
+  requirement   JobRequirement   @relation(fields: [setId, requirementId], references: [setId, id], onDelete: Cascade)
+  status        EvidenceStatus
+  explanation   String
+  verification  String?
+  excerpts      EvidenceExcerpt[]
+
+  @@unique([id, documentId])
+  @@unique([runId, requirementId])
+  @@index([setId, requirementId])
+}
+
+model EvidenceExcerpt {
+  id          String              @id @default(uuid()) @db.Uuid
+  evidenceId  String              @db.Uuid
+  documentId  String              @db.Uuid
+  evidence    RequirementEvidence @relation(fields: [evidenceId, documentId], references: [id, documentId], onDelete: Cascade)
+  segmentId   String              @db.Uuid
+  segment     ResumeSegment       @relation(fields: [documentId, segmentId], references: [documentId, id], onDelete: Cascade)
+  startOffset Int
+  endOffset   Int
+  quote       String
+
+  @@index([evidenceId])
+  @@index([documentId, segmentId])
+}
+
+model InterviewQuestion {
+  id            String          @id @default(uuid()) @db.Uuid
+  workspaceId   String          @db.Uuid
+  campaignId    String          @db.Uuid
+  campaign      HiringCampaign  @relation(fields: [workspaceId, campaignId], references: [workspaceId, id], onDelete: Cascade)
+  candidateId   String?         @db.Uuid
+  candidate     Candidate?      @relation(fields: [workspaceId, campaignId, candidateId], references: [workspaceId, campaignId, id], onDelete: Cascade)
+  category      String
+  question      String
+  discussion    String[]
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, campaignId, candidateId])
+}
+
+model JobPosting {
+  id          String          @id @default(uuid()) @db.Uuid
+  workspaceId String          @db.Uuid
+  campaignId  String          @db.Uuid
+  campaign    HiringCampaign  @relation(fields: [workspaceId, campaignId], references: [workspaceId, id], onDelete: Cascade)
+  platform    PostingPlatform
+  content     String
+  reasoning   String
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([workspaceId, campaignId, updatedAt])
+}
+
+model AuditEvent {
+  id          String      @id @default(uuid()) @db.Uuid
+  workspaceId String      @db.Uuid
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actorId     String?     @db.Uuid
+  actor       User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action      AuditAction
+  entityType  String
+  entityId    String      @db.Uuid
+  metadata    Json?
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, createdAt, id])
+}

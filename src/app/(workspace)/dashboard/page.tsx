@@ -1,0 +1,27 @@
+import { db } from "@/lib/db/client";
+import { requireWorkspace } from "@/lib/auth/session";
+import { campaignList } from "@/features/campaigns/data";
+import { Overview } from "@/components/dashboard/overview";
+
+export const metadata = { title: "Dashboard" };
+
+export default async function Dashboard() {
+  const { user, workspace } = await requireWorkspace();
+  const workspaceId = workspace.id;
+  const [campaigns, campaignCount, uploaded, reviewed, shortlisted, logs, approved] = await Promise.all([
+    campaignList(workspaceId, 4),
+    db().hiringCampaign.count({ where: { workspaceId } }),
+    db().resumeDocument.count({ where: { workspaceId } }),
+    db().candidate.count({ where: { workspaceId, review: "REVIEWED" } }),
+    db().candidate.count({ where: { workspaceId, stage: "SHORTLISTED" } }),
+    db().auditEvent.findMany({ where: { workspaceId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 5 }),
+    db().requirementSet.count({ where: { workspaceId, approvedAt: { not: null } } }),
+  ]);
+  const labels = { CAMPAIGN_CREATED: "Campaign created", REQUIREMENTS_APPROVED: "Requirements approved", STAGE_CHANGED: "Pipeline stage changed" };
+  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+  const activity = logs.map((log) => ({
+    id: log.id, action: labels[log.action], date: date.format(log.createdAt),
+    title: typeof log.metadata === "object" && log.metadata !== null && "title" in log.metadata && typeof log.metadata.title === "string" ? log.metadata.title : "Workspace update",
+  }));
+  return <Overview name={user.name} counts={[campaignCount, uploaded, reviewed, shortlisted]} campaigns={campaigns} activity={activity} approved={approved > 0} />;
+}
